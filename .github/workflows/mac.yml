@@ -37,6 +37,9 @@ jobs:
           key: browsers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - run: npm run test:setup
       - run: mkdir -p results && npm test 2>&1 | tee results/log.txt
+      - name: Record what the browser says about a download
+        if: failure()
+        run: DEBUG=pw:protocol node --test --test-force-exit --test-name-pattern="a link that starts a download" tests/server/local-chrome.test.ts 2>&1 | grep -ai download | cut -c1-600 > results/downloads.txt || true
       - name: Keep the pictures of failed tests
         if: failure()
         run: for f in test-results/*/{error-context.md,*.png}; do if [ -f "$f" ]; then cp "$f" "results/$(basename "$(dirname "$f")" | tail -c 30)-$(basename "$f")"; fi; done

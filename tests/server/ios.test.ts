@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { startDemo } from '../../demo/server.ts';
@@ -26,6 +27,11 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     target = (await (await hub.call('/api/targets')).json()).targets[0];
     assert.ok(target, 'no simulator was found');
     console.log(`${target.name}: ${target.presets.length} models, first ${target.presets[0]!.label}`);
+    // The very first start also prepares the simulator. On a slow Mac that takes longer than a request may last.
+    const started = Date.now();
+    const first = await new IosProvider({ iosDir: TEST_IOS }).start({ targetId: target.id }, { event: () => undefined, frame: () => undefined });
+    await first.close();
+    console.log(`first start in ${Date.now() - started} ms`);
   });
   after(async () => {
     await hub?.stop();
@@ -66,6 +72,14 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     };
     const tap = (item: string) => { const { x, y } = at(item); live.click(x, y); };
     return { id, live, tap, end: () => hub.call(`/api/sessions/${id}`, { method: 'DELETE' }) };
+  };
+
+  /** Shows what macOS itself wrote about a crash. */
+  const showCrashFiles = (live: LiveClient) => {
+    const folder = path.join(homedir(), 'Library/Logs/DiagnosticReports');
+    const files = existsSync(folder) ? readdirSync(folder) : [];
+    console.log(`log: ${live.state.console.slice(-12).map((entry) => entry.text).join(' | ')}\ncrash reports: ${files.join(', ')}`);
+    for (const file of files.filter((name) => name.startsWith('DemoHarbour'))) console.log(readFileSync(path.join(folder, file), 'utf8').slice(0, 1500));
   };
 
   test('an app is installed and used by touch and keyboard', async () => {
@@ -126,7 +140,7 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
   test('a crash is reported with its reason, and the app can be opened, cleared and removed', async () => {
     const { id, live, tap, end } = await demo();
     tap('crash');
-    await live.sees('the crash notice', () => live.notices.some((notice) => notice.code === 'appCrashed'), 60_000);
+    await live.sees('the crash notice', () => live.notices.some((notice) => notice.code === 'appCrashed'), START_MS).catch((error: Error) => { showCrashFiles(live); throw error; });
     assert.match((await line(live, /^Crash: /)).text, /the crane fell over/);
     const starts = () => live.state.console.filter((entry) => entry.text === 'started').length;
     for (const action of ['open', 'clear', 'open'] as const) {
@@ -145,14 +159,20 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     const page = await startDemo();
     let visits = 0;
     page.server.on('request', () => { visits++; });
-    const { id } = await hub.create({ targetId: target.id, url: page.url });
+    const { id } = await hub.create({ targetId: target.id, url: `${page.url}/long` });
     const live = await hub.watch(id);
     await until('Safari to load the page', () => visits > 0, START_MS);
     await live.sees('the picture', () => live.lastFrame);
+    // The page is there when the picture has not changed for a while.
+    let steady = live.lastFrame!.data;
+    let since = Date.now();
+    await until('the page to be complete', () => {
+      if (!live.lastFrame!.data.equals(steady)) { steady = live.lastFrame!.data; since = Date.now(); }
+      return Date.now() - since > 8000;
+    }, START_MS);
     await keep(id, 'safari');
-    const before = live.lastFrame!.data;
     live.send({ type: 'wheel', x: 200, y: 500, dx: 0, dy: 300 });
-    await until('the page to scroll', () => !live.lastFrame!.data.equals(before));
+    await until('the page to scroll', () => !live.lastFrame!.data.equals(steady), 60_000);
     await keep(id, 'safari-scrolled');
     await hub.call(`/api/sessions/${id}`, { method: 'DELETE' });
     page.server.close();

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import jpeg from 'jpeg-js';
 import { TouchRecorder, typedBy, wheelSwipe } from '../../src/server/providers/ios/gestures.ts';
-import { logArguments, parseCrashReport, parseLogLine } from '../../src/server/providers/ios/logs.ts';
+import { couldBeFrom, logArguments, parseCrashReport, parseLogLine } from '../../src/server/providers/ios/logs.ts';
 import { PictureSplitter } from '../../src/server/providers/ios/mjpeg.ts';
 import { jpegSize } from '../../src/server/providers/jpeg.ts';
 import { rank } from '../../src/server/providers/ios/simulators.ts';
@@ -73,6 +73,10 @@ test('crash reports give the reason and the place', () => {
   assert.match(crash.path, /Devices\/ID/);
   assert.match(crash.reason, /the crane fell over.*EXC_BREAKPOINT, SIGTRAP/);
   assert.equal(parseCrashReport('half a rep'), null);
+  const mine = '11111111-2222-3333-4444-555555555555';
+  assert.ok(couldBeFrom(`/Users/USER/Library/Developer/CoreSimulator/Devices/${mine}/data/Demo.app/Demo`, mine));
+  assert.ok(!couldBeFrom(`/Users/USER/Library/Developer/CoreSimulator/Devices/${mine.replace('1', '9')}/data/Demo.app/Demo`, mine));
+  assert.ok(couldBeFrom('/Volumes/VOLUME/*/Demo.app/Demo', mine));
 });
 
 test('the newest plain iPhone comes first', () => {

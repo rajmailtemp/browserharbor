@@ -13,13 +13,15 @@ test('closing sessions normally leaves no browser behind', async (t) => {
 });
 
 test('the idle timeout leaves no browser behind', async (t) => {
-  const hub = await startHubProcess(t, { idleTimeoutMinutes: 0.15 });
+  // GitHub's Macs need longer to open every browser than other computers wait here.
+  const minutes = process.platform === 'darwin' ? 0.75 : 0.15;
+  const hub = await startHubProcess(t, { idleTimeoutMinutes: minutes });
   const sessions = await Promise.all((await availableEngines(hub)).map((id) => hub.create(id)));
   // Watch first: on a slow computer, listing the processes takes longer than the idle time.
   const live = await hub.watch(sessions.at(-1)!.id);
   const running = await started(hub.child.pid!);
   assert.ok(running.length >= sessions.length);
-  await live.sees('the idle close', () => live.ended === 'idle', 20_000);
+  await live.sees('the idle close', () => live.ended === 'idle', minutes * 60_000 + 11_000);
   await gone('browsers to disappear after the idle timeout', running);
 });
 

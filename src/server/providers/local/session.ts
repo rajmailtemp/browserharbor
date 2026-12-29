@@ -10,6 +10,7 @@ import { InputQueue } from './inputQueue.ts';
 import { interceptMenus, scrollAt, type MenuRequest } from './pageScripts.ts';
 import { isAllowedLocation, normalizeUrl } from './urlPolicy.ts';
 
+const CLOSE_MS = 15_000;
 interface TabState { id: string; page: Page; title: string; url: string; crashed: boolean; loading: boolean; readingTitle: boolean; visits: number; lastVisitFailed: boolean; opening: boolean }
 
 export interface LocalSessionOptions {
@@ -124,7 +125,10 @@ export class LocalSession implements ProviderSession {
       this.#input.clear();
       clearInterval(this.#titleTimer);
       clearTimeout(this.#pictureTimer);
-      await this.#o.browser.close().catch(() => undefined);
+      // Rarely, a browser never confirms that it closed. The tester must not wait for it. It ends with BrowserHarbor at the latest.
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([this.#o.browser.close().catch(() => undefined), new Promise((resolve) => { timer = setTimeout(resolve, CLOSE_MS); })]);
+      clearTimeout(timer);
     })();
     return this.#closing;
   }

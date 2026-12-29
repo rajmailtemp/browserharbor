@@ -27,6 +27,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
 
   const capabilities = session?.capabilities;
   const active = state.tabs.find((tab) => tab.active);
+  const device = capabilities?.pointer === 'touch';
   const phone = capabilities?.pointer === 'touch' && capabilities.buttons.length > 0;
   const install = (file: File) => {
     setInstalling(file.name);
@@ -38,7 +39,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
     <main className={phone ? 'session phone' : 'session'}>
       <div className="bar">
         <button onClick={onLeave}>{t.session.leave}</button>
-        {session && <span className="who"><Flag engine={session.engine} /> <strong>{phone ? session.presetLabel : session.targetName}</strong> <span className="quiet">{phone ? session.targetName : session.targetVersion.split('.').slice(0, 2).join('.')}</span></span>}
+        {session && <span className="who"><Flag engine={session.engine} /> <strong>{device ? session.presetLabel : session.targetName}</strong> <span className="quiet">{device ? session.targetName : session.targetVersion.split('.').slice(0, 2).join('.')}</span></span>}
         {capabilities?.url && (capabilities.history ? <Address tab={active} send={send} /> : <OpenLink send={send} />)}
         <span className="grow" />
         {capabilities && capabilities.appTypes.length > 0 && (
@@ -52,7 +53,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
       {capabilities?.tabs && <Tabs tabs={state.tabs} send={send} />}
 
       <div className={engaged ? 'stage engaged' : 'stage'}>
-        <LiveView name={session?.targetName ?? ''} canvas={canvas} state={state} zoom={zoom} send={send} keyboard={capabilities?.keyboard ?? false} onEngaged={setEngaged} />
+        <LiveView name={(device ? session?.presetLabel : session?.targetName) ?? ''} canvas={canvas} state={state} zoom={zoom} send={send} keyboard={capabilities?.keyboard ?? false} onEngaged={setEngaged} />
         {!hasPicture && <p className="cover" role={noVideo ? 'alert' : 'status'}>{noVideo ? t.session.noVideo : t.session.waiting}</p>}
         {active?.crashed && (
           <div className="cover" role="alert"><h2>{t.session.crashedTitle}</h2><p>{t.session.crashedBody}</p><button className="primary" onClick={() => send({ type: 'history', action: 'reload' })}>{t.session.reload}</button></div>

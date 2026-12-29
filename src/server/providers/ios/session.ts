@@ -10,7 +10,7 @@ import { normalizeLink } from '../links.ts';
 import { UserError, type ProviderSession, type SessionOutput } from '../provider.ts';
 import { unpackApp } from './appFile.ts';
 import { TouchRecorder, typedBy, wheelSwipe, type Step } from './gestures.ts';
-import { logArguments, parseCrashReport, parseLogLine, type LogLine } from './logs.ts';
+import { couldBeFrom, logArguments, parseCrashReport, parseLogLine, type LogLine } from './logs.ts';
 import { simctl } from './mac.ts';
 import { watchPictures } from './mjpeg.ts';
 import type { Wda } from './wda.ts';
@@ -222,13 +222,14 @@ export class IosSession implements ProviderSession {
   /** Starts an app. What it prints comes back through the same program. */
   #open(app: App): void {
     app.output?.kill();
-    app.output = this.#follow(['simctl', 'launch', '--console', '--terminate-running-process', this.#o.udid, app.id], (line) => {
+    app.output = this.#follow(['simctl', 'launch', '--console-pty', '--terminate-running-process', this.#o.udid, app.id], (line) => {
       if (line.trim() && !line.startsWith(`${app.id}: `)) this.#log({ level: 'log', text: line, source: app.name, time: Date.now() });
     });
   }
 
   #follow(args: string[], onLine: (line: string) => void): ChildProcess {
-    const child = spawn('xcrun', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    // Without a terminal, an app keeps what it prints until it has a few thousand letters.
+    const child = spawn('xcrun', args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, SIMCTL_CHILD_NSUnbufferedIO: 'YES' } });
     child.on('error', (error) => this.#failed(error));
     for (const stream of [child.stdout, child.stderr]) createInterface({ input: stream }).on('line', onLine);
     return child;
@@ -267,7 +268,7 @@ export class IosSession implements ProviderSession {
       const report = app && Date.now() - (await stat(full).then((info) => info.mtimeMs, () => Date.now())) > 300 ? parseCrashReport(await readFile(full, 'utf8').catch(() => '')) : null;
       if (app && !report) continue;
       this.#seenCrashes.add(file);
-      if (!app || !report?.path.includes(this.#o.udid)) continue;
+      if (!app || !report || !couldBeFrom(report.path, this.#o.udid)) continue;
       this.#log({ level: 'error', text: `Crash: ${report.reason}`, source: app.name, time: Date.now() });
       this.#notice('appCrashed', app.name);
     }

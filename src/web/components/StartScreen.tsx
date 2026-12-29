@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { InstallRequest, Preset, SessionsResponse, Target, TargetsResponse } from '../../shared/protocol.ts';
+import type { InstallRequest, Preset, SessionsResponse, SessionSummary, Target, TargetsResponse } from '../../shared/protocol.ts';
 import { api, ApiError } from '../api.ts';
 import { t } from '../strings.ts';
 import { Device, shapeOf } from './Device.tsx';
@@ -246,7 +246,7 @@ function Running({ data, onOpen, refresh }: { data: SessionsResponse; onOpen: (i
         {running.map((item) => (
           <li key={item.id} className="berth">
             <Flag engine={item.engine} />
-            <span className="grow"><strong>{item.engine === 'phone' ? item.presetLabel : item.targetName}</strong><br /><span className="quiet">{item.engine === 'phone' ? item.targetName : item.presetLabel}</span></span>
+            <span className="grow"><strong>{isDevice(item) ? item.presetLabel : item.targetName}</strong><br /><span className="quiet">{isDevice(item) ? item.targetName : item.presetLabel}</span></span>
             <button className="primary" onClick={() => onOpen(item.id)}>{t.berths.open}</button>
             <button onClick={() => void end(item.id)} aria-label={`${t.berths.end} ${item.targetName}`}>{t.berths.end}</button>
           </li>
@@ -255,6 +255,8 @@ function Running({ data, onOpen, refresh }: { data: SessionsResponse; onOpen: (i
     </section>
   );
 }
+
+const isDevice = (item: SessionSummary) => item.capabilities.pointer === 'touch';
 
 function Past({ data }: { data: SessionsResponse }) {
   const past = data.sessions.filter((item) => item.state === 'ended').slice(0, 8);
@@ -266,7 +268,7 @@ function Past({ data }: { data: SessionsResponse }) {
         {past.map((item) => (
           <li key={item.id}>
             <Flag engine={item.engine} />
-            <span>{item.engine === 'phone' ? item.presetLabel : `${item.targetName}, ${item.presetLabel}`}, {t.berths.minutes(Math.round(((item.endedAt ?? item.createdAt) - item.createdAt) / 60_000))}. <span className="quiet">{item.endReason && t.ended.reasons[item.endReason]}</span></span>
+            <span>{isDevice(item) ? item.presetLabel : `${item.targetName}, ${item.presetLabel}`}, {t.berths.minutes(Math.round(((item.endedAt ?? item.createdAt) - item.createdAt) / 60_000))}. <span className="quiet">{item.endReason && t.ended.reasons[item.endReason]}</span></span>
           </li>
         ))}
       </ul>

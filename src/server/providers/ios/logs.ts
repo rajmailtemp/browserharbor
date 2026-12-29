@@ -23,6 +23,12 @@ export function parseLogLine(line: string): LogLine | null {
 
 export interface CrashReport { path: string; reason: string }
 
+/** Reports name the simulator in the app's path, but macOS sometimes shortens that path. */
+export function couldBeFrom(appPath: string, udid: string): boolean {
+  const named = /\/Devices\/([\dA-F-]{36})\//i.exec(appPath)?.[1];
+  return !named || named.toLowerCase() === udid.toLowerCase();
+}
+
 /** Reads a crash report: one line with a summary, then the details. */
 export function parseCrashReport(text: string): CrashReport | null {
   try {

@@ -1,3 +1,5 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import type { Capabilities, InstallJob, Installable, InstallRequest, Preset, Target } from '../../../shared/protocol.ts';
 import type { ProviderSession, SessionOutput, SessionProvider, StartOptions } from '../provider.ts';
 import { UserError } from '../provider.ts';
@@ -15,6 +17,9 @@ export class LocalProvider implements SessionProvider {
   readonly #playwright: typeof import('playwright');
   readonly #browsers: LocalBrowsers;
   readonly #options: LocalProviderOptions;
+  /** Marks the browsers of this program. */
+  readonly #mark = `--browserharbor=${randomUUID()}`;
+  #guard?: ChildProcess;
 
   private constructor(playwright: typeof import('playwright'), options: LocalProviderOptions) {
     this.#playwright = playwright;
@@ -39,18 +44,22 @@ export class LocalProvider implements SessionProvider {
   installable(): Installable[] { return this.#browsers.installable(); }
   installs(): InstallJob[] { return this.#browsers.jobs(); }
   install(request: InstallRequest): InstallJob { return this.#browsers.install(request); }
-  async close(): Promise<void> { this.#browsers.close(); }
+  async close(): Promise<void> {
+    this.#browsers.close();
+    this.#guard?.stdin?.end();
+  }
 
   async start(options: StartOptions, output: SessionOutput): Promise<ProviderSession> {
     const target = (await this.#browsers.list()).find((item) => item.id === options.targetId);
     if (!target) throw new UserError(404, 'unknownTarget', 'This browser is not available on this computer.');
     const preset = choosePreset(presetsFor(target.family, this.#playwright.devices), options);
 
+    if (target.family === 'chromium' && process.platform !== 'win32') this.#guard ??= closeAtEnd(this.#mark);
     const browser = await this.#playwright[target.family].launch({
       headless: true,
       handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
       timeout: 45_000,
-      ...(target.family === 'chromium' ? { chromiumSandbox: this.#options.browserSandbox } : {}),
+      ...(target.family === 'chromium' ? { chromiumSandbox: this.#options.browserSandbox, args: [this.#mark] } : {}),
       ...(target.channel ? { channel: target.channel } : {}),
       ...(target.executablePath ? { executablePath: target.executablePath } : {}),
     });
@@ -67,6 +76,18 @@ export class LocalProvider implements SessionProvider {
       throw error;
     }
   }
+}
+
+/**
+ * Chrome and Edge on a Mac keep running when this program is killed. This waits until its input closes,
+ * which also happens then, and closes the marked browsers that are still there.
+ */
+function closeAtEnd(mark: string): ChildProcess {
+  const guard = spawn('sh', ['-c', 'cat > /dev/null; sleep 2; pkill -KILL -f -- "$1"', 'sh', mark], { stdio: ['pipe', 'ignore', 'ignore'], detached: true });
+  guard.on('error', () => undefined);
+  guard.stdin.on('error', () => undefined);
+  guard.unref();
+  return guard;
 }
 
 function choosePreset(presets: Preset[], options: StartOptions): Preset {

@@ -145,7 +145,7 @@ export function localSuite(wantedId: string): void {
       live.send({ type: 'navigate', url });
       await live.sees(`the refusal of ${url}`, () => live.notices.slice(count).some((notice) => notice.code === 'urlBlocked'));
     }
-    assert.equal(live.tab?.title, 'Demo harbour');
+    await live.sees('the page as it was', () => live.tab?.title === 'Demo harbour');
     // A redirect is refused by the browser itself; the address must never become a file.
     live.send({ type: 'navigate', url: `${demo.url}/to-file` });
     await live.sees('the redirect to fail', () => live.notices.some((notice) => notice.code === 'navigationFailed') || live.tab?.url === 'about:blank');
