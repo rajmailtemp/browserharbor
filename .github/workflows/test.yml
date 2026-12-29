@@ -4,7 +4,10 @@ on:
     branches: [main]
   pull_request:
 permissions:
-  contents: read
+  contents: write # only to publish the results branches
+defaults:
+  run:
+    shell: bash
 jobs:
   test:
     strategy:
@@ -33,12 +36,11 @@ jobs:
           npx playwright install-deps
           # Ubuntu blocks the sandbox of browsers that were not installed as system packages.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: npm test
-      - uses: actions/upload-artifact@v4
-        if: failure()
+      - run: mkdir -p results && npm test 2>&1 | tee results/log.txt
+      - uses: ./.github/actions/publish
+        if: failure() && github.event_name == 'push'
         with:
-          name: test-results-${{ matrix.os }}
-          path: test-results
+          name: results-${{ matrix.os }}
 
   # GitHub's Linux computers can run a virtual phone at full speed. Its Windows and macOS ones cannot.
   android:
@@ -58,15 +60,18 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: npm run test:setup -- android
-      - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts
+      - run: mkdir -p results && npm run test:setup -- android 2>&1 | tee results/setup.txt
+      - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts 2>&1 | tee results/log.txt
+      - uses: ./.github/actions/publish
+        if: failure() && github.event_name == 'push'
+        with:
+          name: results-android
+
 
   # Real iPhone simulators, on one of GitHub's Macs.
   ios:
     runs-on: macos-26
     timeout-minutes: 40
-    permissions:
-      contents: write # to publish the results branch
     env:
       BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
     steps:
@@ -76,17 +81,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run test:setup -- ios
-      - name: Test
-        run: |
-          mkdir -p test-results/ios
-          set -o pipefail
-          node --test --test-concurrency=1 tests/server/ios.test.ts 2>&1 | tee test-results/ios/log.txt
-      - name: Publish pictures and log
+      - run: mkdir -p results && npm run test:setup -- ios 2>&1 | tee results/setup.txt
+      - run: node --test --test-concurrency=1 tests/server/ios.test.ts 2>&1 | tee results/log.txt
+      - run: cp test-results/ios/*.png results/ || true
+        if: always()
+      - uses: ./.github/actions/publish
         if: always() && github.event_name == 'push'
-        run: |
-          cd test-results/ios
-          git init -q -b results-ios
-          git add .
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Results of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" results-ios
+        with:
+          name: results-ios

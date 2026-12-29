@@ -1,0 +1,17 @@
+name: Publish results
+description: Puts the test log and pictures on a branch of their own, where they can be read without signing in
+inputs:
+  name: { description: Name of the branch, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TOKEN: ${{ github.token }}
+        BRANCH: ${{ inputs.name }}
+      run: |
+        mkdir -p results && cd results
+        git init -q -b "$BRANCH"
+        git add .
+        git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Results of $GITHUB_SHA" --allow-empty
+        git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "$BRANCH"
