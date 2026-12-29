@@ -18,12 +18,14 @@ const SNAPSHOT = 'ready';
 const FIRST_PORT = 5600;
 const LAST_PORT = 5680;
 const BOOT_MS = 240_000;
+/** A prepared phone is ready in seconds. One that takes this long hangs, and a new start is faster than waiting. */
+const RESUME_MS = 60_000;
 const SETTLE_MS = 20_000;
 const NEEDED_MEMORY = 3 * 1024 ** 3;
 
 export const ANDROID = { release: '16', api: 36 };
 
-class StoppedEarly extends Error {}
+class NotStarted extends Error {}
 
 export interface RunningPhone { serial: string; stop(): Promise<void> }
 
@@ -78,8 +80,8 @@ export class VirtualPhones {
     // Each phone needs about 3 GB. Starting one without it would slow the whole computer down.
     if (freemem() < NEEDED_MEMORY) throw new UserError(503, 'notEnoughMemory', 'A virtual phone needs about 3 GB of free memory. Close some programs or sessions and try again.');
     const options = ['-read-only', '-snapshot', SNAPSHOT, '-no-snapshot-save'];
-    // Another program can take the port between our check and the start, so try once more with the next one.
-    return this.#launch(options).catch((error: unknown) => { if (error instanceof StoppedEarly) return this.#launch(options); throw error; });
+    // Another program can take the port between our check and the start, and now and then an emulator hangs. So try once more.
+    return this.#launch(options, undefined, RESUME_MS).catch((error: unknown) => { if (error instanceof NotStarted) return this.#launch(options); throw error; });
   }
 
   async close(): Promise<void> {
@@ -119,7 +121,7 @@ export class VirtualPhones {
     await writeFile(path.join(folder, 'config.ini'), Object.entries(settings).map(([key, value]) => `${key}=${value}\n`).join(''));
   }
 
-  async #launch(options: string[], signal?: AbortSignal): Promise<RunningPhone> {
+  async #launch(options: string[], signal?: AbortSignal, bootMs = BOOT_MS): Promise<RunningPhone> {
     const port = await this.#freePort();
     const serial = `emulator-${port}`;
     const log = path.join(this.#dir, `emulator-${port}.log`);
@@ -142,7 +144,7 @@ export class VirtualPhones {
     };
     this.#running.set(serial, phone);
     try {
-      await this.#booted(serial, host, signal);
+      await this.#booted(serial, host, bootMs, signal);
       return phone;
     } catch (error) {
       const lines = (await readFile(log, 'utf8').catch(() => '')).split('\n').map((line) => line.trim()).filter(Boolean);
@@ -150,19 +152,19 @@ export class VirtualPhones {
       const reason = (lines.findLast((line) => /^(ERROR|FATAL)/.test(line)) ?? lines.at(-1))?.replace(/^\w+\s*\|\s*/, '');
       await phone.stop();
       if (!reason) throw error;
-      throw error instanceof StoppedEarly ? new StoppedEarly(`${error.message} ${reason}`) : new Error(reason, { cause: error });
+      throw error instanceof NotStarted ? new NotStarted(`${error.message} ${reason}`) : new Error(reason, { cause: error });
     }
   }
 
-  async #booted(serial: string, host: ChildProcess, signal?: AbortSignal): Promise<void> {
-    const deadline = Date.now() + BOOT_MS;
+  async #booted(serial: string, host: ChildProcess, bootMs: number, signal?: AbortSignal): Promise<void> {
+    const deadline = Date.now() + bootMs;
     while (Date.now() < deadline) {
       signal?.throwIfAborted();
-      if (host.exitCode !== null) throw new StoppedEarly('The virtual phone stopped while it was starting.');
+      if (host.exitCode !== null) throw new NotStarted('The virtual phone stopped while it was starting.');
       if ((await this.#adb.text(serial, 'getprop sys.boot_completed', 3000).catch(() => '')) === '1') return;
       await wait(200);
     }
-    throw new Error('The virtual phone took too long to start.');
+    throw new NotStarted('The virtual phone took too long to start.');
   }
 
   /** An emulator uses its port and the next one. */

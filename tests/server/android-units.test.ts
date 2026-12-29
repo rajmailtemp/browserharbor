@@ -67,6 +67,7 @@ test('the slow connection is slow, and does not open private services of this co
     http.get({ host: '127.0.0.1', port: proxy.port, path, agent: false }, (response) => {
       let size = 0;
       response.on('data', (chunk: Buffer) => { size += chunk.length; });
+      response.on('error', reject);
       response.on('end', () => resolve({ status: response.statusCode!, size, ms: performance.now() - from }));
     }).on('error', reject);
   });
@@ -82,7 +83,17 @@ test('the slow connection is slow, and does not open private services of this co
       assert.equal((await get(`http://${host}:${port}/`)).status, 403, host);
       assert.equal(await tunnel(`${host}:${port}`), 403, host);
     }
+    // A transfer that is under way must stop too, without timers that never rest.
+    const warnings: string[] = [];
+    const onWarning = (warning: Error) => warnings.push(warning.name);
+    process.on('warning', onWarning);
+    const cut = assert.rejects(get(`http://10.0.2.2:${port}/`));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     proxy.speed = 'offline';
+    await cut;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    process.off('warning', onWarning);
+    assert.deepEqual(warnings, []);
     await assert.rejects(get(`http://10.0.2.2:${port}/`));
     proxy.speed = 'full';
     assert.ok((await get(`http://10.0.2.2:${port}/`)).ms < 500);

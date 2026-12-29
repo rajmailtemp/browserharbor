@@ -137,6 +137,8 @@ function slow(lane: Lane): Transform {
       const slice = Math.max(512, Math.floor(bytesPerMs() * SLICE_MS));
       const send = (at: number) => {
         if (this.destroyed) return;
+        // Offline: the connection was cut, so what is left of it must not travel on.
+        if (lane.kbps === 0) return void this.destroy();
         if (at >= chunk.length) return next();
         const part = chunk.subarray(at, at + slice);
         const now = performance.now();

@@ -18,12 +18,12 @@ export const TEST_IOS = process.env.BROWSERHARBOR_IOS_DIR ?? path.resolve('.cach
 type Truthy<T> = Exclude<NonNullable<T>, false | '' | 0>;
 
 /** Waits for a condition. Tests never sleep for a fixed time and hope. */
-export async function until<T>(what: string, check: () => T | Promise<T>, timeoutMs = 15_000): Promise<Truthy<T>> {
+export async function until<T>(what: string | (() => string), check: () => T | Promise<T>, timeoutMs = 15_000): Promise<Truthy<T>> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const value = await check();
     if (value) return value as Truthy<T>;
-    if (Date.now() > deadline) throw new Error(`Timed out waiting for: ${what}`);
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for: ${typeof what === 'string' ? what : what()}`);
     await wait(20);
   }
 }
@@ -102,7 +102,7 @@ export class LiveClient {
     this.send({ type: 'key', action: 'up', key });
   }
   get tab() { return this.state.tabs.find((tab) => tab.active); }
-  sees<T>(what: string, check: () => T, timeoutMs?: number): Promise<Truthy<T>> { return until(`${what}; tabs: ${JSON.stringify(this.state.tabs)}`, check, timeoutMs); }
+  sees<T>(what: string, check: () => T, timeoutMs?: number): Promise<Truthy<T>> { return until(() => `${what}; tabs: ${JSON.stringify(this.state.tabs)}; downloads: ${JSON.stringify(this.state.downloads)}; notices: ${JSON.stringify(this.notices)}`, check, timeoutMs); }
 }
 
 export interface ProcessInfo { pid: number; parent: number; key: string; name: string; cpuSeconds: number; memoryMb: number }
