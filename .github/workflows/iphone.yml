@@ -1,6 +1,6 @@
 # Lends you an iPhone simulator on one of GitHub's Macs. See docs/IPHONE.md.
 name: iPhone
-run-name: iPhone for ${{ inputs.minutes }} minutes
+run-name: iPhone (try ${{ inputs.tries || '1' }})
 on:
   workflow_dispatch:
     inputs:
@@ -12,20 +12,37 @@ on:
         type: choice
         options: ['30', '60', '120', '240']
         default: '60'
+      tries:
+        description: Leave this as it is. It counts how often a free Mac was looked for
+        default: '1'
+  # A commit on this branch with the link key as its message does the same.
+  push:
+    branches: [iphone-request]
 permissions:
-  contents: read
+  contents: write # to publish the link code on the branch "iphone-link"
+  actions: write # to try again when no Mac is free
 concurrency:
   group: iphone
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  KEY: ${{ inputs.key || github.event.head_commit.message }}
+  MINUTES: ${{ inputs.minutes || '60' }}
+  TRIES: ${{ inputs.tries || '1' }}
+  GH_TOKEN: ${{ github.token }}
 jobs:
   iphone:
-    # The Macs with an Apple chip are rarely free, and the tests run on this kind too.
-    runs-on: macos-26-intel
-    timeout-minutes: 260
+    # Free Macs are rare, so all kinds are asked for. The first one that is ready is used.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
     env:
       BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
-      LINK_KEY: ${{ inputs.key }}
-      MINUTES: ${{ inputs.minutes }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,4 +52,28 @@ jobs:
       - run: npm ci
       - run: npm run test:setup -- ios
       - name: Open this step and copy the link code
-        run: npm run --silent share -- "$LINK_KEY" --name "GitHub Mac" --minutes "$MINUTES"
+        run: |
+          taken() { [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/iphone-link" --jq .commit.message 2>/dev/null)" = "Link of run $GITHUB_RUN_ID" ]; }
+          if taken; then echo 'Another Mac was faster. Its job shows the link code.'; exit 0; fi
+          npm run --silent share -- "$(head -n 1 <<< "$KEY")" --name "GitHub Mac" --minutes "$MINUTES" > share.txt 2>&1 &
+          SHARE=$!
+          tail -f share.txt &
+          until grep -q '^bh1\.' share.txt; do kill -0 $SHARE 2>/dev/null || { cat share.txt; exit 1; }; sleep 1; done
+          if taken; then echo 'Another Mac was faster. Its job shows the link code.'; kill $SHARE; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/link" && cd "$RUNNER_TEMP/link"
+          grep '^bh1\.' "$GITHUB_WORKSPACE/share.txt" > link.txt
+          git init -q -b iphone-link && git add link.txt
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Link of run $GITHUB_RUN_ID"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" iphone-link
+          wait $SHARE
+
+  again:
+    needs: iphone
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look for a free Mac again
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/iphone-link" --jq .commit.message 2>/dev/null)" = "Link of run $GITHUB_RUN_ID" ]; then echo 'A Mac was found.'; exit 0; fi
+          if [ "$TRIES" -ge 12 ]; then echo 'No Mac was free. Try again later.'; exit 1; fi
+          gh workflow run iphone.yml -R "$GITHUB_REPOSITORY" -f key="$(head -n 1 <<< "$KEY")" -f minutes="$MINUTES" -f tries="$((TRIES + 1))"

@@ -33,7 +33,8 @@ You need a GitHub account and your own copy (fork) of this project. For public p
 
 1. In BrowserHarbor, press **Add devices**. Under **Use another computer**, copy your link key.
 2. On GitHub, open your copy of the project, then **Actions**, **iPhone**, **Run workflow**. Paste the key and press **Run workflow**.
-3. Open the run that appears, then the job **iphone**. After a few minutes the step **Open this step and copy the link code** shows a code that starts with `bh1.`
+3. Wait until a Mac is free. GitHub has few free Macs, so this can take from some minutes to hours. The job asks for several kinds at once and tries again by itself, up to 12 times.
+   When one is ready, the step **Open this step and copy the link code** shows a code that starts with `bh1.` The same code is in the file `link.txt` on the branch `iphone-link`.
 4. Paste the code into BrowserHarbor and press **Link computer**.
 
 The Mac switches itself off after the time you chose. To stop earlier, press **Cancel workflow**. Next time, start a new run and use its new code.
@@ -44,7 +45,7 @@ A Mac at GitHub cannot open `localhost` pages or private sites of your network. 
 
 ## Is this safe?
 
-- The link key is not a secret. The link code is encrypted, and only the BrowserHarbor that made the key can read it, so it may appear in a public log.
+- The link key is not a secret. The link code is encrypted, and only the BrowserHarbor that made the key can read it, so it may appear in a public log and on a public branch.
 - The other computer gets a new access token every time, and stops accepting it when the program ends.
 - The connection goes through a free tunnel of Cloudflare. It is encrypted on the way, but Cloudflare could technically read it. **Do not use real passwords or customer data.** An app you upload also passes through it.
 - Anyone who can start workflows in your GitHub copy can share a Mac with their own link key, never with yours.
