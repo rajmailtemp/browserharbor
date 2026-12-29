@@ -1,0 +1,152 @@
+
+> browserharbor@0.1.0 test
+> npm run typecheck && npm run lint && npm run test:server && npm run test:e2e
+
+
+> browserharbor@0.1.0 typecheck
+> tsc -p . && tsc -p src/web
+
+
+> browserharbor@0.1.0 lint
+> eslint src tests demo scripts vite.config.ts
+
+
+> browserharbor@0.1.0 test:server
+> node --test --test-concurrency=4 "tests/server/!(android-)*.test.ts" && npm run test:phones
+
+✔ closing sessions normally leaves no browser behind (110793.8172ms)
+✔ the idle timeout leaves no browser behind (24944.3239ms)
+✔ stopping the server leaves no browser behind (17451.3787ms)
+✔ killing the server without warning leaves no browser behind (16409.2772ms)
+✔ a browser crash ends only its own session and frees the place (127482.8532ms)
+✔ a crashed page is reported and can be reloaded (13018.2166ms)
+✔ the access token and typed text never reach the log (10636.1067ms)
+✔ contract: the target is listed with its abilities and sizes (108.9523ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (272.0106ms)
+✔ contract: ending twice at the same moment is safe (64.3026ms)
+✔ requests need the right token (24.5609ms)
+✔ requests from other websites and host names are refused (9.7186ms)
+✔ live connections need the right token and origin (72.486ms)
+✔ the server cannot be reached from other computers (2019.9317ms)
+✔ wrong messages close the connection and never reach the provider (306.1608ms)
+✔ the session limit also holds for requests that arrive together (242.1482ms)
+✔ a slow viewer skips pictures and then gets the newest one (1724.6722ms)
+✔ a viewer that falls behind in a video waits for a key frame (145.1289ms)
+✔ a message that arrives after its session ended does no harm (132.4855ms)
+✔ an app can be installed where the provider supports it (116.4331ms)
+✔ a downloaded file keeps a hostile name as text only (85.8862ms)
+✔ records belong to a workspace (1.5787ms)
+✔ unused sessions close, and use keeps them open (6734.2391ms)
+✔ stopping the server closes sessions, including one that is still starting (13936.7911ms)
+✔ pictures are cut out of the stream wherever the network splits it (133.3056ms)
+✔ the size of a picture is read from its data (157.0596ms)
+✔ taps, long presses and drags keep their time and path (0.9776ms)
+✔ the wheel becomes a swipe that stays on the screen (0.3938ms)
+✔ keys that an iPhone does not have type nothing (0.2333ms)
+✔ the log shows the app’s own messages and leaves out Apple’s (0.7151ms)
+✔ crash reports give the reason and the place (0.7166ms)
+✔ the newest plain iPhone comes first (0.3726ms)
+✔ without a crash report, the reason is what the app printed last (0.4529ms)
+﹣ iPhone simulator (0.6137ms) # iPhone simulators need a Mac
+✔ contract: the target is listed with its abilities and sizes (680.8282ms)
+✖ contract: a session shows a full-size picture, takes a screenshot, and ends (46760.9684ms)
+✔ contract: ending twice at the same moment is safe (9008.1507ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (3812.5032ms)
+✔ drop-down lists open in the dashboard and can be chosen (2115.3431ms)
+✔ popups are opened as tabs (2849.5601ms)
+✔ page dialogs wait for an answer (2969.1986ms)
+✔ failed requests and downloads are reported (3255.1337ms)
+✔ a link that starts a download works (2891.3726ms)
+✔ scrolling, history, resizing and new tabs work (3439.4104ms)
+✔ files on this computer cannot be opened (1960.1346ms)
+✔ a page that cannot be opened is explained, and the session still works (2531.021ms)
+✔ every new session shows its picture (20575.4822ms)
+✔ a simulated phone can be tapped, swiped and rotated (4214.1276ms)
+✔ contract: the target is listed with its abilities and sizes (3549.4463ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (24062.3917ms)
+✔ contract: ending twice at the same moment is safe (2821.7335ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (4834.4864ms)
+✔ drop-down lists open in the dashboard and can be chosen (2633.4447ms)
+✔ popups are opened as tabs (2431.5742ms)
+✔ page dialogs wait for an answer (2147.2575ms)
+✔ failed requests and downloads are reported (3600.829ms)
+✔ a link that starts a download works (3675.0508ms)
+✔ scrolling, history, resizing and new tabs work (3633.1602ms)
+✔ files on this computer cannot be opened (2705.5894ms)
+✔ a page that cannot be opened is explained, and the session still works (3831.7713ms)
+✔ every new session shows its picture (19844.8218ms)
+✔ contract: the target is listed with its abilities and sizes (768.4528ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (2675.5231ms)
+✔ contract: ending twice at the same moment is safe (3260.0508ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (7118.6977ms)
+✔ drop-down lists open in the dashboard and can be chosen (4881.4212ms)
+✔ popups are opened as tabs (2869.6507ms)
+✔ page dialogs wait for an answer (3353.8644ms)
+✔ failed requests and downloads are reported (3443.7501ms)
+✔ a link that starts a download works (3292.5605ms)
+✔ scrolling, history, resizing and new tabs work (5540.9529ms)
+✔ files on this computer cannot be opened (6507.7593ms)
+✔ a page that cannot be opened is explained, and the session still works (2749.958ms)
+✔ every new session shows its picture (20763.0529ms)
+✔ contract: the target is listed with its abilities and sizes (1411.8649ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (10185.1156ms)
+✔ contract: ending twice at the same moment is safe (7645.7256ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (7215.4618ms)
+✔ drop-down lists open in the dashboard and can be chosen (7896.3083ms)
+✔ popups are opened as tabs (9276.7708ms)
+✔ page dialogs wait for an answer (7970.3661ms)
+✔ failed requests and downloads are reported (12494.2915ms)
+✔ a link that starts a download works (5388.467ms)
+✔ scrolling, history, resizing and new tabs work (5011.9332ms)
+✔ files on this computer cannot be opened (3379.4118ms)
+✔ a page that cannot be opened is explained, and the session still works (4931.5829ms)
+✔ every new session shows its picture (15456.5351ms)
+✔ contract: the target is listed with its abilities and sizes (1801.7995ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (2186.2062ms)
+✔ contract: ending twice at the same moment is safe (581.6769ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (2010.6722ms)
+✔ drop-down lists open in the dashboard and can be chosen (2500.3062ms)
+✔ popups are opened as tabs (1184.4619ms)
+✔ page dialogs wait for an answer (937.8358ms)
+✔ failed requests and downloads are reported (1053.2584ms)
+✔ a link that starts a download works (1894.8472ms)
+✔ scrolling, history, resizing and new tabs work (2977.225ms)
+✔ files on this computer cannot be opened (815.6461ms)
+✔ a page that cannot be opened is explained, and the session still works (713.2578ms)
+✔ every new session shows its picture (4674.5594ms)
+✔ a simulated phone can be tapped, swiped and rotated (1300.2788ms)
+✔ contract: the target is listed with its abilities and sizes (2222.8978ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (443.5756ms)
+✔ contract: ending twice at the same moment is safe (88.4655ms)
+✔ a linked phone says where it is (2.9824ms)
+✔ touches, turning and apps reach the other computer (644.5943ms)
+✔ video goes through a link too, and a new viewer gets a key frame (101.6122ms)
+✔ when the other computer stops, its sessions end and its phones disappear (5375.7992ms)
+✔ a link code works only for the hub it was made for, and only if nothing was changed (11.7981ms)
+✔ a link that cannot be reached is refused, and links are remembered (18.3209ms)
+✔ a slow browser that loses its first pictures still shows the page (10633.0899ms)
+✔ addresses are completed the way people type them (1.682ms)
+✔ addresses that could read this computer are refused (0.3559ms)
+✔ input runs in order, newest move wins, and a stuck step does not block for ever (77.5099ms)
+✔ history replaces entries with the same number and stays limited (17.1484ms)
+✔ wrong settings stop the start with a clear message (17.9504ms)
+ℹ tests 115
+ℹ suites 1
+ℹ pass 114
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 208691.1277
+
+✖ failing tests:
+
+test at tests\contract.ts:16:3
+✖ contract: a session shows a full-size picture, takes a screenshot, and ends (46760.9684ms)
+  Error: Timed out waiting for: a picture; tabs: [{"id":"1fe3db34-1985-47aa-ba96-7ac7b2e94cb7","title":"","url":"about:blank","crashed":false,"loading":false,"active":true}]; downloads: []; notices: []
+      at until (file:///D:/a/browserharbor/browserharbor/tests/helpers.ts:26:38)
+      at runNextTicks (node:internal/process/task_queues:65:5)
+      at process.processTimers (node:internal/timers:615:9)
+      at async TestContext.<anonymous> (file:///D:/a/browserharbor/browserharbor/tests/contract.ts:19:19)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
