@@ -1,19 +1,25 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Capabilities, Command, ConnectionSpeed, DeviceButton, PageDialog, SessionState, Tab } from '../../shared/protocol.ts';
 import { api } from '../api.ts';
 import { t } from '../strings.ts';
 import { useLive } from '../useLive.ts';
 import { Flag } from './Flag.tsx';
+import { Icon, IconButton, type IconName } from './Icon.tsx';
 import { LiveView } from './LiveView.tsx';
 import { Panels } from './Panels.tsx';
 
-export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLeave: () => void }) {
+/** An app that is being installed. */
+export interface Installing { name: string; work: Promise<void> }
+
+export function SessionScreen({ sessionId, installing: first, onLeave }: { sessionId: string; installing?: Installing | undefined; onLeave: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { session, state, connection, ended, notices, notify, dismiss, hasPicture, noVideo, speed, send } = useLive(sessionId, canvas);
+  const { session, state, connection, ended, notices, notify, dismiss, hasPicture, noVideo, send } = useLive(sessionId, canvas);
   const [zoom, setZoom] = useState<number | null>(null);
   const [engaged, setEngaged] = useState(false);
-  const [installing, setInstalling] = useState('');
-  const releaseButton = useRef<HTMLButtonElement>(null);
+  const [installing, setInstalling] = useState(first?.name ?? '');
+  const attempt = useCallback((work: Promise<void>) => work.catch((error: Error) => notify({ code: 'commandFailed', detail: error.message })), [notify]);
+  // The app may be ready before this screen is connected, so the good news is shown from here.
+  useEffect(() => { if (first) void attempt(first.work.then(() => notify({ code: 'appInstalled', detail: first.name }))).then(() => setInstalling('')); }, [first, attempt, notify]);
 
   if (ended) {
     return (
@@ -31,28 +37,41 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
   const phone = capabilities?.pointer === 'touch' && capabilities.buttons.length > 0;
   const install = (file: File) => {
     setInstalling(file.name);
-    attempt(api.installApp(sessionId, file).finally(() => setInstalling('')));
+    void attempt(api.installApp(sessionId, file)).then(() => setInstalling(''));
   };
-  const attempt = (work: Promise<void>) => void work.catch((error: Error) => notify({ code: 'commandFailed', detail: error.message }));
+
+  const installs = !!capabilities && capabilities.appTypes.length > 0;
+  const hint = capabilities?.keyboard && <span className="hint">{engaged
+    ? <span className="keys">{phone ? t.session.keyboardOnPhone : t.session.keyboardOn} <button className="plain" onClick={() => setEngaged(false)}>{t.session.release}</button></span>
+    : phone ? t.session.keyboardOffPhone : t.session.keyboardOff}</span>;
+  const tools = <>
+    {hint}
+    {phone && <DeviceButtons buttons={capabilities.buttons} send={send} />}
+    {capabilities?.rotate && <IconButton icon="rotate" label={t.session.rotate} onClick={() => send({ type: 'rotate' })} />}
+    {capabilities?.resize && <SizeForm key={`${state.viewport.width}x${state.viewport.height}`} {...state.viewport} send={send} />}
+    <select aria-label={t.session.zoom} title={t.session.zoom} value={zoom ?? 'fit'} onChange={(event) => setZoom(event.target.value === 'fit' ? null : Number(event.target.value))}>
+      <option value="fit">{t.session.fit}</option>{[0.5, 0.75, 1, 1.5].map((value) => <option key={value} value={value}>{value * 100}%</option>)}
+    </select>
+  </>;
 
   return (
-    <main className={phone ? 'session phone' : 'session'}>
+    <main className={phone ? 'session phone device-frame' : device ? 'session device-frame' : 'session'} onDragOver={(event) => { if (installs) event.preventDefault(); }} onDrop={(event) => { const file = event.dataTransfer.files[0]; if (!installs || !file) return; event.preventDefault(); if (!installing) install(file); }}>
       <div className="bar">
-        <button onClick={onLeave}>{t.session.leave}</button>
+        <IconButton icon="leave" label={t.session.leave} onClick={onLeave} />
         {session && <span className="who"><Flag engine={session.engine} /> <strong>{device ? session.presetLabel : session.targetName}</strong> <span className="quiet">{device ? session.targetName : session.targetVersion.split('.').slice(0, 2).join('.')}</span></span>}
         {capabilities?.url && (capabilities.history ? <Address tab={active} send={send} /> : <OpenLink send={send} />)}
         <span className="grow" />
-        {capabilities && capabilities.appTypes.length > 0 && (
+        {installs && (
           <label className="button">{installing ? t.session.installing : t.session.installApp}
             <input type="file" className="hidden" accept={capabilities.appTypes.join(',')} disabled={!!installing} onChange={(event) => { const file = event.target.files?.[0]; if (file) install(file); event.target.value = ''; }} />
           </label>
         )}
-        <button onClick={() => attempt(api.screenshot(sessionId))}>{t.session.screenshot}</button>
-        <button className="danger" onClick={() => attempt(api.end(sessionId))}>{t.session.end}</button>
+        <IconButton icon="camera" label={t.session.screenshot} onClick={() => void attempt(api.screenshot(sessionId))} />
+        <button className="end-session" onClick={() => void attempt(api.end(sessionId))}>{t.session.end}</button>
       </div>
       {capabilities?.tabs && <Tabs tabs={state.tabs} send={send} />}
 
-      <div className={engaged ? 'stage engaged' : 'stage'}>
+      <div className="stage">
         <LiveView name={(device ? session?.presetLabel : session?.targetName) ?? ''} canvas={canvas} state={state} zoom={zoom} send={send} keyboard={capabilities?.keyboard ?? false} onEngaged={setEngaged} />
         {!hasPicture && <p className="cover" role={noVideo ? 'alert' : 'status'}>{noVideo ? t.session.noVideo : t.session.waiting}</p>}
         {active?.crashed && (
@@ -60,27 +79,14 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
         )}
         {state.dialogs[0] && <DialogBox key={state.dialogs[0].id} dialog={state.dialogs[0]} send={send} onDone={() => canvas.current?.focus()} />}
         <div className="notices" role="status">
-          {notices.map((notice) => <p key={notice.id} className="notice"><span>{t.notices[notice.code]} {notice.detail && <span className="quiet">{notice.detail}</span>}</span> <button className="plain" onClick={() => dismiss(notice.id)}>{t.dismiss}</button></p>)}
+          {connection === 'lost' && <p className="notice">{t.session.reconnecting}</p>}
+          {installing && <p className="notice">{t.session.installingName(installing)}</p>}
+          {notices.map((notice) => <p key={notice.id} className="notice"><span>{t.notices[notice.code]} {notice.detail && <span className="quiet">{notice.detail}</span>}</span> <button className="plain" aria-label={t.dismiss} title={t.dismiss} onClick={() => dismiss(notice.id)}><Icon name="close" /></button></p>)}
         </div>
       </div>
 
-      <div className="bar status">
-        {capabilities?.keyboard && (engaged
-          ? <><span className="keys">{phone ? t.session.keyboardOnPhone : t.session.keyboardOn}</span><button ref={releaseButton} onClick={() => setEngaged(false)}>{t.session.release}</button></>
-          : <span className="quiet">{phone ? t.session.keyboardOffPhone : t.session.keyboardOff}</span>)}
-        <span className="grow" />
-        {phone && <DeviceButtons buttons={capabilities.buttons} send={send} />}
-        {capabilities?.rotate && <button onClick={() => send({ type: 'rotate' })}>{t.session.rotate}</button>}
-        {capabilities?.resize && <SizeForm key={`${state.viewport.width}x${state.viewport.height}`} {...state.viewport} send={send} />}
-        <label className="inline">{t.session.zoom}
-          <select value={zoom ?? 'fit'} onChange={(event) => setZoom(event.target.value === 'fit' ? null : Number(event.target.value))}>
-            <option value="fit">{t.session.fit}</option>{[0.5, 0.75, 1, 1.5].map((value) => <option key={value} value={value}>{value * 100}%</option>)}
-          </select>
-        </label>
-        <span className="speed quiet">{speed.fps > 0 ? t.session.fps(speed.fps) : t.session.still}{speed.delay > 0 && `, ${t.session.delay(speed.delay)}`}</span>
-        <span role="status" className={connection === 'lost' ? 'link lost' : 'link'}>{connection === 'open' ? t.session.connected : connection === 'lost' ? t.session.reconnecting : t.loading}</span>
-      </div>
-      {capabilities && <Panels capabilities={capabilities} state={state} phone={!!phone} controls={phone ? <PhonePanel capabilities={capabilities} state={state} send={send} /> : null} />}
+      {phone && <div className="deck">{tools}</div>}
+      {capabilities && <Panels key={String(phone)} capabilities={capabilities} state={state} phone={!!phone} tools={phone ? null : tools} controls={phone ? <PhonePanel capabilities={capabilities} state={state} send={send} /> : null} />}
     </main>
   );
 }
@@ -97,11 +103,10 @@ function Address({ tab, send }: { tab: Tab | undefined; send: (command: Command)
   const go = (action: 'back' | 'forward' | 'reload') => send({ type: 'history', action });
   return (
     <form className="address-bar" onSubmit={submit}>
-      <button type="button" onClick={() => go('back')}>{t.session.back}</button>
-      <button type="button" onClick={() => go('forward')}>{t.session.forward}</button>
-      <button type="button" onClick={() => go('reload')}>{t.session.reload}</button>
+      <IconButton icon="back" label={t.session.back} onClick={() => go('back')} />
+      <IconButton icon="forward" label={t.session.forward} onClick={() => go('forward')} />
+      <IconButton icon="reload" label={t.session.reload} onClick={() => go('reload')} />
       <input type="text" inputMode="url" aria-label={t.session.address} aria-busy={tab?.loading} value={draft ?? shown} onChange={(event) => setDraft(event.target.value)} onFocus={(event) => event.target.select()} onBlur={(event) => { if (!event.relatedTarget) setDraft(null); }} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-      <button>{t.session.go}</button>
     </form>
   );
 }
@@ -121,9 +126,10 @@ function OpenLink({ send }: { send: (command: Command) => void }) {
   );
 }
 
+const BUTTON_ICONS: Record<DeviceButton, IconName> = { back: 'phoneBack', home: 'home', recents: 'recents', power: 'power', volumeUp: 'volumeUp', volumeDown: 'volumeDown' };
 
 function DeviceButtons({ buttons, send }: { buttons: DeviceButton[]; send: (command: Command) => void }) {
-  return <span role="group" className="inline" aria-label={t.phone.buttonsLabel}>{buttons.map((button) => <button key={button} onClick={() => send({ type: 'button', button })}>{t.phone.buttons[button]}</button>)}</span>;
+  return <span role="group" className="inline" aria-label={t.phone.buttonsLabel}>{buttons.map((button) => <IconButton key={button} icon={BUTTON_ICONS[button]} label={t.phone.buttons[button]} onClick={() => send({ type: 'button', button })} />)}</span>;
 }
 
 /** Installed apps, connection and location. */
@@ -197,25 +203,26 @@ function Tabs({ tabs, send }: { tabs: Tab[]; send: (command: Command) => void })
         return (
           <span key={tab.id} className={tab.active ? 'tab active' : 'tab'}>
             <button className="plain tab-name" aria-current={tab.active ? 'page' : undefined} title={name} onClick={() => send({ type: 'tab', action: 'activate', tabId: tab.id })}>{name}</button>
-            <button className="plain" aria-label={t.session.closeTab(name)} onClick={() => send({ type: 'tab', action: 'close', tabId: tab.id })}>×</button>
+            <button className="plain" aria-label={t.session.closeTab(name)} onClick={() => send({ type: 'tab', action: 'close', tabId: tab.id })}><Icon name="close" /></button>
           </span>
         );
       })}
-      <button className="plain" onClick={() => send({ type: 'newTab' })}>{t.session.newTab}</button>
+      <IconButton icon="plus" label={t.session.newTab} onClick={() => send({ type: 'newTab' })} />
     </nav>
   );
 }
 
 function SizeForm({ width, height, send }: { width: number; height: number; send: (command: Command) => void }) {
+  const [changed, setChanged] = useState(false);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     send({ type: 'resize', width: Number(form.get('width')), height: Number(form.get('height')) });
   };
   return (
-    <form className="inline size" onSubmit={submit} aria-label={t.session.size}>
+    <form className="inline size" onSubmit={submit} onChange={() => setChanged(true)} aria-label={t.session.size}>
       <input name="width" type="number" min={200} max={3840} defaultValue={width} aria-label={t.start.width} required /> × <input name="height" type="number" min={200} max={3840} defaultValue={height} aria-label={t.start.height} required />
-      <button>{t.session.apply}</button>
+      {changed && <button>{t.session.apply}</button>}
     </form>
   );
 }

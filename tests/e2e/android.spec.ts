@@ -18,12 +18,11 @@ test('a tester installs and uses an app on the virtual phone', async ({ page }, 
   const hub = await startHub([new AndroidProvider({ androidDir: TEST_ANDROID })], {}, path.resolve('dist/web'));
   try {
     await page.goto(`${hub.url}/#token=${hub.token}`);
-    await page.getByRole('button', { name: 'Mobile app' }).click();
+    await page.getByLabel('or choose an app file').setInputFiles('demo/demo-harbour.apk');
     await page.screenshot({ path: info.outputPath('start.png') });
     await page.getByRole('button', { name: 'Galaxy S24 Android', exact: false }).first().click();
     await pictureShown(page);
 
-    await page.getByLabel(/Install app/).setInputFiles('demo/demo-harbour.apk');
     await expect(page.getByText('App installed.')).toBeVisible({ timeout: 40_000 });
     await expect(page.getByText('org.browserharbor.demo')).toBeVisible();
     await page.getByRole('tab', { name: 'App log' }).click();
@@ -56,7 +55,8 @@ test('a tester installs and uses an app on the virtual phone', async ({ page }, 
     await page.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(page.getByText('link harbour://berth/7')).toBeVisible();
     await page.getByRole('button', { name: 'Rotate' }).click();
-    await expect.poll(() => liveView(page).evaluate((canvas: HTMLCanvasElement) => canvas.width > canvas.height), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => liveView(page).evaluate((canvas: HTMLCanvasElement) => canvas.width > canvas.height), { timeout: 20_000 }).toBe(true)
+      .catch(async (error: Error) => { await page.screenshot({ path: info.outputPath('not-turned.png') }); throw error; });
 
     await page.getByRole('tab', { name: 'Phone' }).click();
     await page.getByLabel('Connection').selectOption('3g');

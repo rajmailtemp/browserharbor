@@ -21,7 +21,7 @@ What a simulator cannot do: apps from the App Store, camera, Face ID hardware, p
 
 ## Link your own Mac
 
-1. In BrowserHarbor on your own computer, open **Use another computer** and copy your link key.
+1. In BrowserHarbor on your own computer, press **Add devices**. Under **Use another computer**, copy your link key.
 2. On the Mac, download BrowserHarbor and run `npm install`, then `npm run share -- YOUR_KEY`.
 3. It prints a link code. Paste the code into BrowserHarbor and press **Link computer**.
 
@@ -31,7 +31,7 @@ The simulators now appear in your list of browsers and phones. Keep the program 
 
 You need a GitHub account and your own copy (fork) of this project. For public projects GitHub does not charge for this. For private ones, minutes on a Mac use up the free monthly amount quickly.
 
-1. In BrowserHarbor, open **Use another computer** and copy your link key.
+1. In BrowserHarbor, press **Add devices**. Under **Use another computer**, copy your link key.
 2. On GitHub, open your copy of the project, then **Actions**, **iPhone**, **Run workflow**. Paste the key and press **Run workflow**.
 3. Open the run that appears, then the job **iphone**. After a few minutes the step **Open this step and copy the link code** shows a code that starts with `bh1.`
 4. Paste the code into BrowserHarbor and press **Link computer**.

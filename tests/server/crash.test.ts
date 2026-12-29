@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { startDemo } from '../../demo/server.ts';
 import type { ProcessInfo } from '../helpers.ts';
 import { startHubProcess } from '../hubProcess.ts';
-import { availableEngines, gone, started } from '../leftovers.ts';
+import { availableEngines, gone, started, withoutHelper } from '../leftovers.ts';
 
 test('a browser crash ends only its own session and frees the place', async (t) => {
   const hub = await startHubProcess(t, { maxSessions: 4 });
@@ -14,7 +14,7 @@ test('a browser crash ends only its own session and frees the place', async (t) 
       const session = await hub.create(engine, demo.url);
       const live = await hub.watch(session.id);
       await live.sees('the page', () => live.tab?.title === 'Demo harbour');
-      const own = (await started(hub.child.pid!)).filter((item) => !before.has(item.key));
+      const own = withoutHelper(await started(hub.child.pid!)).filter((item) => !before.has(item.key));
       let main = own.find((item) => item.parent === hub.child.pid) ?? own[0];
       // On Linux and macOS a small script starts WebKit. The browser itself must crash, not the script.
       while (main && /sh$/.test(main.name)) main = own.find((item) => item.parent === main!.pid);
@@ -42,7 +42,7 @@ test('a crashed page is reported and can be reloaded', async (t) => {
     const live = await hub.watch(session.id);
     await live.sees('the page', () => live.tab?.title === 'Demo harbour');
     // Ending the page's own process is what a real page crash looks like from outside.
-    const own = await started(hub.child.pid!);
+    const own = withoutHelper(await started(hub.child.pid!));
     const main = own.find((item) => item.parent === hub.child.pid)!;
     // On Linux, page processes are children of a helper process, so the deepest ones are tried first.
     const depth = (item: ProcessInfo): number => { const parent = own.find((other) => other.pid === item.parent); return parent ? depth(parent) + 1 : 0; };

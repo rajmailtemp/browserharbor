@@ -5,12 +5,14 @@ import { t } from '../strings.ts';
 
 type Panel = 'controls' | 'console' | 'network' | 'downloads';
 
-export function Panels({ capabilities, state, phone, controls }: { capabilities: Capabilities; state: SessionState; phone: boolean; controls: React.ReactNode }) {
+export function Panels({ capabilities, state, phone, controls, tools }: { capabilities: Capabilities; state: SessionState; phone: boolean; controls: React.ReactNode; tools: React.ReactNode }) {
   const available: Panel[] = [...(controls ? ['controls' as const] : []), ...(capabilities.console ? ['console' as const] : []), ...(capabilities.network ? ['network' as const] : []), ...(capabilities.history ? ['downloads' as const] : [])];
   const [chosen, setChosen] = useState<Panel>(controls ? 'controls' : 'console');
+  const [open, setOpen] = useState(phone);
   const [clearedAt, setClearedAt] = useState(0);
   const panel = available.includes(chosen) ? chosen : available[0];
-  if (!panel) return null;
+  if (!panel) return tools ? <div className="deck">{tools}</div> : null;
+  const toggle = (item: Panel) => { setOpen(item !== panel || !open || phone); setChosen(item); };
 
   const log = state.console.filter((entry) => entry.id > clearedAt);
   const network = state.network.filter((entry) => entry.id > clearedAt);
@@ -28,19 +30,21 @@ export function Panels({ capabilities, state, phone, controls }: { capabilities:
       <div className="panel-bar">
         <div role="tablist" aria-label={t.panels.label}>
           {available.map((item, index) => (
-            <button key={item} role="tab" id={`tab-${item}`} aria-controls="panel" aria-selected={item === panel} tabIndex={item === panel ? 0 : -1} onClick={() => setChosen(item)} onKeyDown={(event) => move(event, index)}>
-              {phone && item === 'console' ? t.phone.log : t.panels[item]}{counts[item] > 0 && <span className={item === 'downloads' ? 'count' : 'count bad'}>{counts[item]}</span>}
+            <button key={item} role="tab" id={`tab-${item}`} aria-controls="panel" aria-selected={open && item === panel} tabIndex={item === panel ? 0 : -1} onClick={() => toggle(item)} onKeyDown={(event) => move(event, index)}>
+              {phone && item === 'console' ? t.phone.log : t.panels[item]}{counts[item] > 0 && <>{' '}<span className={item === 'downloads' ? 'count' : 'count bad'}>{counts[item]}</span></>}
             </button>
           ))}
         </div>
-        {(panel === 'console' || panel === 'network') && <button className="plain" onClick={() => setClearedAt(Math.max(0, state.console.at(-1)?.id ?? 0, state.network.at(-1)?.id ?? 0))}>{t.panels.clear}</button>}
+        {open && (panel === 'console' || panel === 'network') && <button className="plain" onClick={() => setClearedAt(Math.max(0, state.console.at(-1)?.id ?? 0, state.network.at(-1)?.id ?? 0))}>{t.panels.clear}</button>}
+        {open && !phone && <button className="plain" onClick={() => setOpen(false)}>{t.panels.hide}</button>}
+        {tools}
       </div>
-      <div role="tabpanel" id="panel" aria-labelledby={`tab-${panel}`} tabIndex={0} className="panel">
+      {open && <div role="tabpanel" id="panel" aria-labelledby={`tab-${panel}`} tabIndex={0} className="panel">
         {panel === 'controls' && controls}
         {panel === 'console' && <Console entries={log} empty={phone ? t.phone.noLog : t.panels.noConsole} />}
         {panel === 'network' && <Network entries={network} />}
         {panel === 'downloads' && <Downloads items={state.downloads} />}
-      </div>
+      </div>}
     </section>
   );
 }

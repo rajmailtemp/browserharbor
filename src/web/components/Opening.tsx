@@ -5,7 +5,7 @@ import { Device } from './Device.tsx';
 
 export interface Opened { name: string; engine: EngineName; preset: Preset; seconds: number }
 
-/** Shown while a browser or phone starts. The bar follows the usual time, and waits near its end when it takes longer. */
+/** Shown while a browser or phone starts. The water follows the usual time, and waits near the top when it takes longer. */
 export function Opening({ name, engine, preset, seconds }: Opened) {
   const [passed, setPassed] = useState(0);
   useEffect(() => {
@@ -15,11 +15,12 @@ export function Opening({ name, engine, preset, seconds }: Opened) {
   }, []);
   const percent = Math.round(100 * (1 - Math.exp((-2.2 * passed) / seconds)));
   return (
-    <main className="opening">
-      <Device preset={preset} engine={engine} />
-      <h1>{t.start.starting(name)}</h1>
-      <progress max={100} value={percent} aria-label={t.start.starting(name)} />
-      <p className="quiet" role="status">{passed > seconds * 1.6 ? t.start.slow : t.start.usually(seconds)}</p>
+    <main className="harbour">
+      <div className="quay opening">
+        <Device preset={preset} engine={engine} filled={percent} />
+        <h1 role="progressbar" aria-valuenow={percent} aria-label={t.start.starting(name)}>{t.start.starting(name)}</h1>
+        <p role="status">{passed > seconds * 1.6 ? t.start.slow : t.start.usually(seconds)}</p>
+      </div>
     </main>
   );
 }

@@ -35,7 +35,7 @@ for (const name of BROWSERS) {
     await expect(page.getByText('Click the page or press Enter to type in it')).toBeVisible();
 
     await page.getByRole('textbox', { name: 'Page address' }).fill(`${demoUrl}/long`);
-    await page.getByRole('button', { name: 'Go', exact: true }).click();
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Top of the long page', exact: true })).toBeVisible();
     await liveView(page).hover();
     await page.mouse.wheel(0, 900);
@@ -50,7 +50,8 @@ for (const name of BROWSERS) {
     await page.getByRole('button', { name: 'End session' }).click();
     await expect(page.getByRole('heading', { name: 'Session ended' })).toBeVisible();
     await page.getByRole('button', { name: 'Start another session' }).click();
-    await expect(page.getByText('0 of 4 in use')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Computers' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Return to/ })).toHaveCount(0);
   });
 }
 
@@ -75,6 +76,8 @@ test('page dialogs, lists, console, network and downloads are shown', async ({ p
 
   await clickRemote(page, await findInDemo(page, demoUrl, '#log'));
   await clickRemote(page, await findInDemo(page, demoUrl, '#fail'));
+  await expect(page.getByRole('tab', { name: /Console [1-9]/ })).toBeVisible();
+  await page.getByRole('tab', { name: 'Console' }).click();
   await expect(page.getByText('The crane is stuck')).toBeVisible();
   await page.screenshot({ path: info.outputPath('session.png') });
   await page.getByRole('tab', { name: 'Network' }).click();
@@ -125,7 +128,7 @@ test('without the token nothing is shown, and a stopped server is explained', as
   await expect(page.getByRole('heading', { name: 'This page needs its access link' })).toBeVisible();
   await page.getByLabel('Or paste the token here').fill(hub.token);
   await page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(page.getByRole('heading', { name: 'What do you want to test?' })).toBeVisible();
+  await expect(page.getByLabel('Page address')).toBeFocused();
   await page.setViewportSize({ width: 360, height: 780 });
   await expect(page.getByRole('region', { name: 'Computers' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('phone-width.png'), fullPage: true });

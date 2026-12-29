@@ -24,8 +24,8 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
   before(async () => {
     mkdirSync(SHOTS, { recursive: true });
     hub = await startHub([new IosProvider({ iosDir: TEST_IOS })]);
-    target = (await (await hub.call('/api/targets')).json()).targets[0];
-    assert.ok(target, 'no simulator was found');
+    // A Mac that has just started needs a while before it knows its simulators.
+    target = await until(() => `a simulator; ${execFileSync('xcrun', ['simctl', 'list', 'runtimes'], { encoding: 'utf8' })}`, async () => (await (await hub.call('/api/targets')).json()).targets[0] as Target | undefined, 5 * 60_000);
     console.log(`${target.name}: ${target.presets.length} models, first ${target.presets[0]!.label}`);
     // The very first start also prepares the simulator. On a slow Mac that takes longer than a request may last.
     const started = Date.now();

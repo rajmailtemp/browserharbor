@@ -18,7 +18,7 @@ npm start
 
 Open the address that it prints. It contains your private access token. Press Ctrl+C to stop.
 
-Installed Chrome and Edge are found automatically. For Firefox, WebKit, Chromium or an older Chrome, use the download buttons under **Add browsers and phones**.
+Installed Chrome and Edge are found automatically. For Firefox, WebKit, Chromium or an older Chrome, use the download buttons under **Add devices**.
 
 **On Linux**, Firefox and WebKit need some system libraries. After the first download, run `sudo npx playwright install-deps`.
 
@@ -35,7 +35,7 @@ Click the live page to type in it. A yellow frame shows that your keyboard contr
 
 ## Android phones
 
-**Virtual phone:** press its download button on the start page (2.4 GB, and about 12 GB on disk). It needs about 3 GB of free memory and hardware virtualization: on Windows, the feature "Windows Hypervisor Platform"; on Linux, access to `/dev/kvm`.
+**Virtual phone:** press its download button under **Add devices** (2.4 GB, and about 12 GB on disk). It needs about 3 GB of free memory and hardware virtualization: on Windows, the feature "Windows Hypervisor Platform"; on Linux, access to `/dev/kvm`.
 
 **Your own phone:** Android 7 or newer. In its settings, open **About phone** and tap **Build number** seven times. Then switch on **USB debugging** under **Developer options**, connect the cable, and accept the question on the phone. When the session ends, apps you installed are removed and the changed settings are put back.
 

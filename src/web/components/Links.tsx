@@ -37,34 +37,32 @@ export function Links({ onChange }: { onChange: () => Promise<void> }) {
 
   return (
     <section className="links">
-      <details open={data.links.length > 0 || undefined}>
-        <summary>{t.links.title}</summary>
-        <p className="quiet">{t.links.intro}</p>
-        {data.links.length > 0 && (
-          <ul>{data.links.map((link) => (
-            <li key={link.id} className="row">
-              <span className="grow"><strong>{link.name}</strong> <span className={link.state === 'offline' ? 'error' : 'quiet'}>{t.links.states[link.state]}</span></span>
-              <button type="button" aria-label={t.links.remove(link.name)} onClick={() => void run(api.unlink(link.id))}>{t.phone.actions.remove}</button>
-            </li>
-          ))}</ul>
-        )}
-        <ol>
-          <li>{t.links.step1}
-            <div className="row">
-              <input className="grow" aria-label={t.links.key} value={data.linkKey} readOnly onFocus={(event) => event.target.select()} />
-              <button type="button" onClick={() => void navigator.clipboard.writeText(data.linkKey).then(() => setCopied(true), () => undefined)}>{copied ? t.links.copied : t.links.copy}</button>
-            </div>
+      <h3>{t.links.title}</h3>
+      <p className="quiet">{t.links.intro}</p>
+      {data.links.length > 0 && (
+        <ul>{data.links.map((link) => (
+          <li key={link.id} className="row">
+            <span className="grow"><strong>{link.name}</strong> <span className={link.state === 'offline' ? 'error' : 'quiet'}>{t.links.states[link.state]}</span></span>
+            <button type="button" aria-label={t.links.remove(link.name)} onClick={() => void run(api.unlink(link.id))}>{t.phone.actions.remove}</button>
           </li>
-          <li>{t.links.step2}<br /><span className="quiet">{t.links.noMac} <a href={GUIDE} target="_blank" rel="noreferrer">{t.links.noMacLink}</a></span></li>
-          <li>{t.links.step3}
-            <form className="row" onSubmit={(event) => void submit(event)}>
-              <input className="grow" name="code" aria-label={t.links.code} placeholder="bh1.…" autoComplete="off" spellCheck={false} required />
-              <button disabled={busy}>{busy ? t.links.adding : t.links.add}</button>
-            </form>
-          </li>
-        </ol>
-        {error && <p className="error" role="alert">{error}</p>}
-      </details>
+        ))}</ul>
+      )}
+      <ol>
+        <li>{t.links.step1}
+          <div className="row">
+            <input className="grow" aria-label={t.links.key} value={data.linkKey} readOnly onFocus={(event) => event.target.select()} />
+            <button type="button" onClick={() => void navigator.clipboard.writeText(data.linkKey).then(() => setCopied(true), () => undefined)}>{copied ? t.links.copied : t.links.copy}</button>
+          </div>
+        </li>
+        <li>{t.links.step2}<br /><span className="quiet">{t.links.noMac} <a href={GUIDE} target="_blank" rel="noreferrer">{t.links.noMacLink}</a></span></li>
+        <li>{t.links.step3}
+          <form className="row" onSubmit={(event) => void submit(event)}>
+            <input className="grow" name="code" aria-label={t.links.code} placeholder="bh1.…" autoComplete="off" spellCheck={false} required />
+            <button disabled={busy}>{busy ? t.links.adding : t.links.add}</button>
+          </form>
+        </li>
+      </ol>
+      {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
 }

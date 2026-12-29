@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { setToken } from './api.ts';
-import { SessionScreen } from './components/SessionScreen.tsx';
+import { SessionScreen, type Installing } from './components/SessionScreen.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
 import { t } from './strings.ts';
 
@@ -8,6 +8,7 @@ const currentSession = () => new URLSearchParams(location.search).get('session')
 
 export function App() {
   const [sessionId, setSessionId] = useState(currentSession);
+  const [installing, setInstalling] = useState<Installing>();
   const [locked, setLocked] = useState(false);
 
   useEffect(() => {
@@ -16,13 +17,14 @@ export function App() {
     return () => removeEventListener('popstate', onBack);
   }, []);
 
-  const open = useCallback((id: string | null) => {
+  const open = useCallback((id: string | null, app?: Installing) => {
+    setInstalling(app);
     history.pushState(null, '', id ? `?session=${id}` : location.pathname);
     setSessionId(id);
   }, []);
 
   if (locked) return <Locked onUnlock={() => setLocked(false)} />;
-  if (sessionId) return <SessionScreen key={sessionId} sessionId={sessionId} onLeave={() => open(null)} />;
+  if (sessionId) return <SessionScreen key={sessionId} sessionId={sessionId} installing={installing} onLeave={() => open(null)} />;
   return <StartScreen onOpen={open} onLocked={() => setLocked(true)} />;
 }
 

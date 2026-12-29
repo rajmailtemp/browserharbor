@@ -36,7 +36,8 @@ export class Simulators {
       const usable = runtimes.filter((item) => item.isAvailable && item.name.startsWith('iOS') && Number.parseInt(item.version, 10) >= OLDEST_IOS);
       const found = await Promise.all(usable.map(async (item) => ({ runtime: item.identifier, version: item.version, models: await this.#models(item.supportedDeviceTypes) })));
       this.#versions = found.filter((item) => item.models.length > 0).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
-      this.#listedAt = Date.now();
+      // A Mac that has just started may not know its simulators yet, so an empty list is asked for again.
+      if (this.#versions.length > 0) this.#listedAt = Date.now();
       return this.#versions;
     })().finally(() => { this.#listing = undefined; });
     return this.#listing;

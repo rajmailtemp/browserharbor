@@ -9,9 +9,7 @@ test('a phone session shows phone controls only, with no code written for it', a
   try {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(`${hub.url}/#token=${hub.token}`);
-    await expect(page.getByRole('button', { name: 'Mobile app' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByLabel('Page address')).toBeHidden();
-    await expect(page.getByRole('heading', { name: 'Add browsers' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'an Android phone' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Fake phone' }).click();
     await pictureShown(page);
     await page.screenshot({ path: info.outputPath('phone.png') });
@@ -21,6 +19,7 @@ test('a phone session shows phone controls only, with no code written for it', a
 
     await clickRemote(page, { x: 100, y: 200 });
     const session = phone.sessions[0]!;
+    expect(session.apps).toEqual([]);
     await expect.poll(() => session.commands.filter((command) => command.type === 'pointer' && command.action !== 'move').length).toBe(2);
     const down = session.commands.find((command) => command.type === 'pointer' && command.action === 'down');
     expect(down).toMatchObject({ x: expect.closeTo(100, 0), y: expect.closeTo(200, 0) });
@@ -31,6 +30,18 @@ test('a phone session shows phone controls only, with no code written for it', a
     await page.getByLabel('Install app').setInputFiles({ name: 'demo.apk', mimeType: 'application/octet-stream', buffer: Buffer.from('app') });
     await expect(page.getByText('App installed. demo.apk')).toBeVisible();
     expect(session.apps).toEqual([{ name: 'demo.apk', size: 3 }]);
+    await page.getByRole('button', { name: 'End session' }).click();
+    await page.getByRole('button', { name: 'Start another session' }).click();
+
+    // An app chosen first installs by itself, and only phones that can run it are offered.
+    const choose = page.getByLabel('or choose an app file');
+    await choose.setInputFiles({ name: 'demo.zip', mimeType: 'application/octet-stream', buffer: Buffer.from('app') });
+    await expect(page.getByText('iPhones need a Mac')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fake phone' })).toBeHidden();
+    await page.getByLabel('Choose another').setInputFiles({ name: 'first.apk', mimeType: 'application/octet-stream', buffer: Buffer.from('first') });
+    await page.getByRole('button', { name: 'Fake phone' }).click();
+    await expect(page.getByText('App installed. first.apk')).toBeVisible();
+    expect(phone.sessions[1]!.apps).toEqual([{ name: 'first.apk', size: 5 }]);
   } finally {
     await hub.stop();
   }

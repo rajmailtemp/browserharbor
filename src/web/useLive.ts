@@ -4,15 +4,14 @@ import { api, ApiError, openLive } from './api.ts';
 import { Screen } from './screen.ts';
 
 export interface LiveNotice extends Notice { id: number }
-export interface Speed { fps: number; delay: number }
 type Connection = 'connecting' | 'open' | 'lost';
 
 const RETRY_MS = 1000;
 
-/** Keeps one live connection to a session and draws its pictures on the canvas. */
 const BRIEF = new Set<Notice['code']>(['appInstalled', 'popupOpened']);
 const BRIEF_MS = 6000;
 
+/** Keeps one live connection to a session and draws its pictures on the canvas. */
 export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasElement | null>) {
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [state, setState] = useState<SessionState>(emptyState);
@@ -21,10 +20,8 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
   const [notices, setNotices] = useState<LiveNotice[]>([]);
   const [hasPicture, setHasPicture] = useState(false);
   const [noVideo, setNoVideo] = useState(false);
-  const [speed, setSpeed] = useState<Speed>({ fps: 0, delay: 0 });
   const socket = useRef<WebSocket | null>(null);
   const noticeId = useRef(0);
-  const inputAt = useRef(0);
 
   const notify = useCallback((notice: Notice) => {
     const id = ++noticeId.current;
@@ -37,8 +34,6 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
   useEffect(() => {
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    let frames = 0;
-    let delays: number[] = [];
     let screen: Screen | null = null;
 
     const connect = () => {
@@ -47,11 +42,7 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
       screen?.close();
       screen = new Screen(() => canvas.current, {
         done: (seq) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ack', seq })); },
-        shown: () => {
-          setHasPicture(true);
-          frames++;
-          if (inputAt.current) { delays.push(performance.now() - inputAt.current); inputAt.current = 0; }
-        },
+        shown: () => setHasPicture(true),
         broken: () => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'restartVideo' })); },
         unsupported: () => setNoVideo(true),
       });
@@ -80,28 +71,17 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
     };
     connect();
 
-    const measure = setInterval(() => {
-      const sorted = delays.sort((a, b) => a - b);
-      setSpeed((last) => ({ fps: frames, delay: Math.round(sorted[sorted.length >> 1] ?? last.delay) }));
-      frames = 0;
-      delays = [];
-    }, 1000);
-
     return () => {
       stopped = true;
       clearTimeout(retry);
-      clearInterval(measure);
       socket.current?.close();
       screen?.close();
     };
   }, [sessionId, canvas, notify]);
 
   const send = useCallback((command: Command) => {
-    if (socket.current?.readyState !== WebSocket.OPEN) return;
-    // Delay is measured from a press to the next picture that arrives.
-    if ((command.type === 'pointer' || command.type === 'key') && command.action === 'down') inputAt.current = performance.now();
-    socket.current.send(JSON.stringify(command));
+    if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(command));
   }, []);
 
-  return { session, state, connection, ended, notices, notify, dismiss, hasPicture, noVideo, speed, send };
+  return { session, state, connection, ended, notices, notify, dismiss, hasPicture, noVideo, send };
 }

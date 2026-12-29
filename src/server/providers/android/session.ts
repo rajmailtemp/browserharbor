@@ -14,7 +14,6 @@ import { SlowProxy } from './slowProxy.ts';
 
 const WHEEL_STEP_PX = 100;
 const INSTALL_MS = 180_000;
-const SETTLE_S = 6;
 /** A busy app can write thousands of lines a second, which would drown the dashboard. */
 const LOG_LINES_PER_SECOND = 100;
 
@@ -192,9 +191,6 @@ export class AndroidSession implements ProviderSession {
       this.#guard!.removeAtEnd(id);
       const details = await adb.text(serial, `dumpsys package ${quote(id)}`);
       this.#apps.set(id, { id, name: fileName, version: /versionName=(\S+)/.exec(details)?.[1] ?? '', uid: appNumber(/(?:userId|appId)=(\d+)/.exec(details)?.[1] ?? '') });
-      // Android tells its own parts about a new app a moment later, and then restarts the app if it is open already.
-      // Taps and text would be lost in that moment. Older versions do not know this command and go on at once.
-      await adb.shell(serial, `timeout ${SETTLE_S} am wait-for-broadcast-barrier >/dev/null 2>&1`).catch(() => undefined);
       this.#showApps();
       await this.#appAction('open', id);
     } finally {

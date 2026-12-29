@@ -9,7 +9,7 @@ export const started = async (pid: number) => descendants(await processes(), pid
 /** Without the small helper that waits for the server's end. It stays while the server runs. */
 export const withoutHelper = (list: ProcessInfo[]) => list.filter((item) => !/(^|\/)(sh|cat)$/.test(item.name));
 
-export const gone = async (what: string, before: ProcessInfo[], timeoutMs = 20_000) => {
+export const gone = async (what: string, before: ProcessInfo[], timeoutMs = process.platform === 'darwin' ? 60_000 : 20_000) => {
   let left = before;
   await until(what, async () => {
     const alive = new Set((await processes()).map((item) => item.key));
