@@ -21,6 +21,7 @@ const BOOT_MS = 240_000;
 /** A prepared phone is ready in seconds. One that takes this long hangs, and a new start is faster than waiting. */
 const RESUME_MS = 60_000;
 const SETTLE_MS = 20_000;
+const HOME_MS = 90_000;
 const NEEDED_MEMORY = 3 * 1024 ** 3;
 
 export const ANDROID = { release: '16', api: 36 };
@@ -65,14 +66,30 @@ export class VirtualPhones {
     const phone = await this.#launch(['-no-snapshot-load', '-no-snapshot-save'], signal);
     try {
       // A new phone spends its first moments optimising apps. The clean copy should not repeat that.
+      // On a busy computer Android may report that one of its own parts does not respond. Such a message must not be in every copy.
+      await this.#adb.text(phone.serial, 'settings put global hide_error_dialogs 1');
       await wait(SETTLE_MS, undefined, { signal });
       await this.#adb.text(phone.serial, 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; settings put global window_animation_scale 1; input keyevent 3');
       onProgress(97);
+      await this.#homeShown(phone.serial, signal);
       await wait(3000, undefined, { signal });
+      await this.#adb.text(phone.serial, 'settings delete global hide_error_dialogs');
       await this.#adb.console(phone.serial, `avd snapshot save ${SNAPSHOT}`);
       await writeFile(this.#marker, JSON.stringify({ android: ANDROID.release }));
     } finally {
       await phone.stop();
+    }
+  }
+
+  /** Waits until nothing covers the home screen. */
+  async #homeShown(serial: string, signal?: AbortSignal): Promise<void> {
+    const deadline = Date.now() + HOME_MS;
+    for (;;) {
+      const focus = await this.#adb.text(serial, 'dumpsys window | grep mCurrentFocus').catch(() => '');
+      if (/launcher/i.test(focus)) return;
+      if (Date.now() > deadline) throw new Error(`The virtual phone did not show its home screen. ${focus.trim()}`);
+      await this.#adb.text(serial, 'am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null; input keyevent 3').catch(() => '');
+      await wait(2000, undefined, { signal });
     }
   }
 

@@ -13,12 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-26-intel]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # Few Macs are free, so an upload replaces the waiting jobs of the one before it.
-    concurrency:
-      group: test-${{ github.ref }}-${{ matrix.os }}
-      cancel-in-progress: true
     timeout-minutes: 40
     env:
       BROWSERHARBOR_BROWSERS_DIR: ${{ github.workspace }}/.cache/browsers
@@ -69,36 +65,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: mkdir -p results && npm run test:setup -- android 2>&1 | tee results/setup.txt
       - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts 2>&1 | tee results/log.txt
-      - uses: ./.github/actions/publish
-        if: always() && github.event_name == 'push'
-        with:
-          name: results-android
-
-  # Real iPhone simulators, on GitHub's Macs: Apple and Intel ones. The queue for one kind can be much longer.
-  ios:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    concurrency:
-      group: ios-${{ github.ref }}-${{ matrix.os }}
-      cancel-in-progress: true
-    timeout-minutes: 60
-    env:
-      BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: mkdir -p results && npm run test:setup -- ios 2>&1 | tee results/setup.txt
-      - run: node --test --test-concurrency=1 --test-force-exit --test-reporter=tap tests/server/ios.test.ts 2>&1 | tee results/log.txt
-      - run: cp test-results/ios/*.png results/ || true
+      - run: cp test-results/android/*.png results/ || true
         if: always()
       - uses: ./.github/actions/publish
         if: always() && github.event_name == 'push'
         with:
-          name: results-ios-${{ matrix.os }}
+          name: results-android

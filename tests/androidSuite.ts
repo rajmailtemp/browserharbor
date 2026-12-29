@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import { AdbClient } from '../src/server/providers/android/adb.ts';
 import { AndroidProvider } from '../src/server/providers/android/index.ts';
 import type { Capabilities, SessionSummary } from '../src/shared/protocol.ts';
@@ -53,6 +53,15 @@ export function androidSuite(wanted: (id: string) => boolean): void {
   let capabilities: Capabilities;
   let live: LiveClient;
   let session: SessionSummary;
+  let failures = 0;
+  // A picture often explains at once what covers the app.
+  afterEach(async (t) => {
+    if ((t as unknown as { passed: boolean }).passed || !session) return;
+    const answer = await hub.call(`/api/sessions/${session.id}/screenshot`, { method: 'POST' });
+    if (!answer.ok) return;
+    mkdirSync('test-results/android', { recursive: true });
+    writeFileSync(`test-results/android/${targetId.replace(/\W/g, '-')}-${++failures}.png`, Buffer.from(await answer.arrayBuffer()));
+  });
   const lastId = () => live.state.console.at(-1)?.id ?? 0;
 
   before(async () => {

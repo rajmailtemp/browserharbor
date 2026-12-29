@@ -1,0 +1,75 @@
+# Few Macs at GitHub are free, so these tests only run when something for the Mac changes.
+name: Mac
+on:
+  push:
+    branches: [main]
+    paths: ['src/server/providers/ios/**', 'src/server/providers/local/**', 'tests/server/ios*', 'tests/localSuite.ts', 'demo/ios/**']
+  workflow_dispatch:
+permissions:
+  contents: write # only to publish the results branches
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    # Few Macs are free, so an upload replaces the waiting jobs of the one before it. Jobs that run may finish.
+    concurrency:
+      group: test-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: false
+    timeout-minutes: 40
+    env:
+      BROWSERHARBOR_BROWSERS_DIR: ${{ github.workspace }}/.cache/browsers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache/browsers
+          key: browsers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - run: npm run test:setup
+      - run: mkdir -p results && npm test 2>&1 | tee results/log.txt
+      - name: Keep the pictures of failed tests
+        if: failure()
+        run: for f in test-results/*/{error-context.md,*.png}; do if [ -f "$f" ]; then cp "$f" "results/$(basename "$(dirname "$f")" | tail -c 30)-$(basename "$f")"; fi; done
+      - uses: ./.github/actions/publish
+        if: always() && github.event_name == 'push'
+        with:
+          name: results-${{ matrix.os }}
+
+  # Real iPhone simulators, on GitHub's Macs: Apple and Intel ones. The queue for one kind can be much longer.
+  ios:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    concurrency:
+      group: ios-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: false
+    timeout-minutes: 60
+    env:
+      BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p results && npm run test:setup -- ios 2>&1 | tee results/setup.txt
+      - run: node --test --test-concurrency=1 --test-force-exit --test-reporter=tap tests/server/ios.test.ts 2>&1 | tee results/log.txt
+      - run: cp test-results/ios/*.png results/ || true
+        if: always()
+      - uses: ./.github/actions/publish
+        if: always() && github.event_name == 'push'
+        with:
+          name: results-ios-${{ matrix.os }}
