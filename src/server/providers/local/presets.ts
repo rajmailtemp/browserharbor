@@ -12,8 +12,8 @@ const DESKTOP: Preset[] = [
 
 /** Firefox has no device simulation, so it only gets sizes. */
 const DEVICE_NAMES: Record<Family, string[]> = {
-  chromium: ['Pixel 10', 'Galaxy S24', 'Galaxy Tab S9'],
-  webkit: ['iPhone 17', 'iPhone 16e', 'iPad (gen 11)'],
+  chromium: ['Pixel 10', 'Pixel 10 Pro XL', 'Galaxy S24', 'Galaxy A55', 'Galaxy Z Flip 7', 'Galaxy Z Fold 7', 'Galaxy Tab S9'],
+  webkit: ['iPhone 17', 'iPhone 17 Pro Max', 'iPhone Air', 'iPhone 16e', 'iPhone SE (3rd gen)', 'iPad Mini', 'iPad (gen 11)'],
   firefox: [],
 };
 

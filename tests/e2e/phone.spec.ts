@@ -9,10 +9,10 @@ test('a phone session shows phone controls only, with no code written for it', a
   try {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(`${hub.url}/#token=${hub.token}`);
-    await expect(page.getByRole('radio', { name: 'Fake phone' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Mobile app' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Page address')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Add browsers' })).toBeHidden();
-    await page.getByRole('button', { name: 'Open phone' }).click();
+    await page.getByRole('button', { name: 'Fake phone' }).click();
     await pictureShown(page);
     await page.screenshot({ path: info.outputPath('phone.png') });
 

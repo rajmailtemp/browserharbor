@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Capabilities, InstallJob, Installable, InstallRequest, Preset, Target, WaitingDevice } from '../../../shared/protocol.ts';
 import { UserError, type ProviderSession, type SessionOutput, type SessionProvider, type StartOptions } from '../provider.ts';
 import { AdbClient, type AdbDevice } from './adb.ts';
+import { MODELS, presetOf } from './models.ts';
 import { installPackage } from '../packages.ts';
 import { TERMS, toolsPackage } from './packages.ts';
 import { AndroidSession } from './session.ts';
@@ -13,7 +14,6 @@ import { ANDROID, VirtualPhones, type RunningPhone } from './virtualPhone.ts';
 
 const VIRTUAL = 'virtual-phone';
 const VIRTUAL_NAME = `Android ${ANDROID.release} virtual phone`;
-const VIRTUAL_SCREEN: Preset = { id: 'screen', label: 'Phone screen', width: 1080, height: 2400, touch: true };
 /** Android 7. Older versions lack commands that the clean-up needs. */
 const OLDEST_API = 24;
 const RETRY_MS = 10_000;
@@ -53,7 +53,7 @@ export class AndroidProvider implements SessionProvider {
     if (this.#phones.ready && this.#findAdb()) {
       found.push({
         id: VIRTUAL, engine: 'phone', name: VIRTUAL_NAME, version: ANDROID.release, note: 'virtualPhone',
-        presets: [VIRTUAL_SCREEN], capabilities: { ...PHONE, location: true, connections: ALL_SPEEDS },
+        presets: MODELS.map(presetOf), capabilities: { ...PHONE, location: true, connections: ALL_SPEEDS },
       });
     }
     const devices = (await this.#devices()).filter((device) => device.state === 'device');
@@ -106,14 +106,22 @@ export class AndroidProvider implements SessionProvider {
   async start(options: StartOptions, output: SessionOutput): Promise<ProviderSession> {
     if (!(await this.#ready())) throw new UserError(503, 'adbMissing', 'adb, the Android connection service, is not running.');
     if (options.targetId === VIRTUAL) {
+      const model = options.presetId ? MODELS.find((item) => item.id === options.presetId) : MODELS[0]!;
+      if (!model) throw new UserError(400, 'unknownPreset', 'This phone model is not available.');
       const phone = await this.#phones.start();
-      return this.#open(phone.serial, ANDROID.api, options, output, phone);
+      try {
+        if (model !== MODELS[0]) await this.#adb.text(phone.serial, `wm size ${model.width}x${model.height}; wm density ${model.density}`);
+      } catch (error) {
+        await phone.stop();
+        throw error;
+      }
+      return this.#open(phone.serial, ANDROID.api, options, output, model.label, phone);
     }
     const serial = options.targetId.replace(/^android:/, '');
     const device = this.#known.get(serial);
     if (!device) throw new UserError(404, 'unknownTarget', 'This phone is no longer connected.');
     if (this.#busy.has(serial)) throw new UserError(409, 'busy', `${device.name} is being used in another session.`);
-    return this.#open(serial, device.api, options, output);
+    return this.#open(serial, device.api, options, output, device.screen.label);
   }
 
   async close(): Promise<void> {
@@ -124,10 +132,10 @@ export class AndroidProvider implements SessionProvider {
     if (this.#ownServer && adb) await runQuietly(adb, ['-P', String(this.#adb.port), 'kill-server']);
   }
 
-  async #open(serial: string, apiLevel: number, options: StartOptions, output: SessionOutput, phone?: RunningPhone): Promise<ProviderSession> {
+  async #open(serial: string, apiLevel: number, options: StartOptions, output: SessionOutput, presetLabel: string, phone?: RunningPhone): Promise<ProviderSession> {
     this.#busy.add(serial);
     const session = new AndroidSession({
-      adb: this.#adb, serial, apiLevel, capabilities: capabilitiesOf(serial), presetLabel: 'Phone screen', output,
+      adb: this.#adb, serial, apiLevel, capabilities: capabilitiesOf(serial), presetLabel, output,
       disposable: !!phone,
       onClosed: async () => {
         await phone?.stop();
@@ -151,12 +159,12 @@ export class AndroidProvider implements SessionProvider {
   async #describe({ serial, model }: AdbDevice): Promise<Device | null> {
     const known = this.#known.get(serial);
     if (known) return known;
-    const answer = await this.#adb.text(serial, 'getprop sys.boot_completed; getprop ro.product.manufacturer; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; wm size').catch(() => '');
-    const [booted, maker = '', name = '', release = '', api = '', size = ''] = answer.split('\n').map((line) => line.trim());
+    const answer = await this.#adb.text(serial, 'getprop sys.boot_completed; getprop ro.product.manufacturer; getprop ro.product.model; getprop ro.build.version.release; getprop ro.build.version.sdk; wm size | tail -1; wm density | tail -1').catch(() => '');
+    const [booted, maker = '', name = '', release = '', api = '', size = '', density = ''] = answer.split('\n').map((line) => line.trim());
     if (booted !== '1') return null;
     const [, width = '1080', height = '1920'] = /(\d+)x(\d+)/.exec(size) ?? [];
     const title = isEmulator(serial) ? 'Android emulator' : name.toLowerCase().startsWith(maker.toLowerCase()) ? name : `${maker.charAt(0).toUpperCase()}${maker.slice(1)} ${name}`;
-    const device: Device = { serial, name: title.trim() || model || serial, release, api: Number(api), screen: { id: 'screen', label: 'Phone screen', width: Number(width), height: Number(height), touch: true } };
+    const device: Device = { serial, name: title.trim() || model || serial, release, api: Number(api), screen: { id: 'screen', label: 'Phone screen', width: Number(width), height: Number(height), scale: (Number(/(\d+)\s*$/.exec(density)?.[1]) || 420) / 160, touch: true } };
     this.#known.set(serial, device);
     return device;
   }

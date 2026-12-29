@@ -10,6 +10,9 @@ type Connection = 'connecting' | 'open' | 'lost';
 const RETRY_MS = 1000;
 
 /** Keeps one live connection to a session and draws its pictures on the canvas. */
+const BRIEF = new Set<Notice['code']>(['appInstalled', 'popupOpened']);
+const BRIEF_MS = 6000;
+
 export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasElement | null>) {
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [state, setState] = useState<SessionState>(emptyState);
@@ -25,6 +28,8 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
 
   const notify = useCallback((notice: Notice) => {
     const id = ++noticeId.current;
+    // Good news closes by itself. Problems stay until they are read.
+    if (BRIEF.has(notice.code)) setTimeout(() => setNotices((list) => list.filter((item) => item.id !== id)), BRIEF_MS);
     setNotices((list) => [...list.filter((item) => item.code !== notice.code).slice(-2), { ...notice, id }]);
   }, []);
   const dismiss = useCallback((id: number) => setNotices((list) => list.filter((item) => item.id !== id)), []);

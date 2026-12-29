@@ -18,9 +18,9 @@ test('a tester installs and uses an app on the virtual phone', async ({ page }, 
   const hub = await startHub([new AndroidProvider({ androidDir: TEST_ANDROID })], {}, path.resolve('dist/web'));
   try {
     await page.goto(`${hub.url}/#token=${hub.token}`);
-    await page.getByRole('radio', { name: /virtual phone/ }).check();
+    await page.getByRole('button', { name: 'Mobile app' }).click();
     await page.screenshot({ path: info.outputPath('start.png') });
-    await page.getByRole('button', { name: 'Open phone' }).click();
+    await page.getByRole('button', { name: 'Galaxy S24 Android', exact: false }).first().click();
     await pictureShown(page);
 
     await page.getByLabel(/Install app/).setInputFiles('demo/demo-harbour.apk');

@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { InstallRequest, SessionsResponse, TargetsResponse } from '../../shared/protocol.ts';
+import { useCallback, useEffect, useState } from 'react';
+import type { InstallRequest, Preset, SessionsResponse, Target, TargetsResponse } from '../../shared/protocol.ts';
 import { api, ApiError } from '../api.ts';
 import { t } from '../strings.ts';
+import { Device, shapeOf } from './Device.tsx';
 import { Flag } from './Flag.tsx';
 import { Links } from './Links.tsx';
+import { Opening, type Opened } from './Opening.tsx';
 
 const REFRESH_MS = 2000;
+const MODE_KEY = 'browserharbor.mode';
+/** Usual times until the first picture, for the progress bar. */
+const BROWSER_SECONDS = 4;
+const PHONE_SECONDS = 18;
+
+type Mode = 'website' | 'app';
 
 interface Props { onOpen: (id: string) => void; onLocked: () => void }
 
@@ -13,6 +21,7 @@ export function StartScreen({ onOpen, onLocked }: Props) {
   const [targets, setTargets] = useState<TargetsResponse | null>(null);
   const [sessions, setSessions] = useState<SessionsResponse | null>(null);
   const [offline, setOffline] = useState(false);
+  const [opening, setOpening] = useState<Opened | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -43,88 +52,135 @@ export function StartScreen({ onOpen, onLocked }: Props) {
     );
   }
   return (
-    <main className="start">
-      <header className="brand"><Flag engine="edge" /> {t.appName}</header>
-      {targets && sessions ? (
-        <div className="start-columns">
-          <OpenForm data={targets} full={sessions.sessions.filter((s) => s.state === 'running').length >= sessions.maxSessions} onOpen={onOpen} refresh={refresh} />
-          <Berths data={sessions} onOpen={onOpen} refresh={refresh} />
-        </div>
-      ) : <p role="status">{t.loading}</p>}
-    </main>
+    <>
+      {opening && <Opening {...opening} />}
+      <main className="start" hidden={!!opening}>
+        <header className="brand"><Flag engine="edge" /> {t.appName}{sessions && <span className="quiet in-use">{t.berths.count(sessions.sessions.filter((item) => item.state === 'running').length, sessions.maxSessions)}</span>}</header>
+        {targets && sessions ? <>
+          <Running data={sessions} onOpen={onOpen} refresh={refresh} />
+          <Gallery data={targets} full={sessions.sessions.filter((item) => item.state === 'running').length >= sessions.maxSessions} onOpen={onOpen} onOpening={setOpening} refresh={refresh} />
+          <AddBrowsers data={targets} refresh={refresh} />
+          <Links onChange={refresh} />
+          <Past data={sessions} />
+        </> : <p role="status">{t.loading}</p>}
+      </main>
+    </>
   );
 }
 
-function OpenForm({ data, full, onOpen, refresh }: { data: TargetsResponse; full: boolean; onOpen: (id: string) => void; refresh: () => Promise<void> }) {
-  const [targetId, setTargetId] = useState('');
-  const [presetId, setPresetId] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const target = data.targets.find((item) => item.id === targetId) ?? data.targets.find((item) => !item.busy);
-  const custom = presetId === 'custom' && !!target?.capabilities.resize;
-  const preset = target?.presets.find((item) => item.id === presetId) ?? target?.presets[0];
+/** One thing that can be started with a click. */
+interface Choice { target: Target; preset: Preset; name: string; detail: string }
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!target) return;
-    const form = new FormData(event.currentTarget);
-    const url = String(form.get('url') ?? '');
-    setBusy(true);
+const detailOf = (target: Target) => (target.engine === 'phone' ? (target.note === 'simulator' ? 'iOS' : 'Android') : target.name) + ` ${target.version.split('.')[0]}` + (target.on ? ` ${t.links.on(target.on)}` : '');
+
+/** Phones and tablets that a browser imitates. Several browsers offer the same ones, so each is shown once. */
+function imitated(targets: Target[]): Choice[] {
+  const seen = new Set<string>();
+  return targets.filter((item) => item.engine !== 'phone' && item.note !== 'pinned').flatMap((target) => target.presets.filter((preset) => preset.touch).map((preset) => ({ target, preset, name: preset.label, detail: detailOf(target) })))
+    .filter(({ target, name }) => { const key = `${name} ${target.on ?? ''}`; return !seen.has(key) && seen.add(key); });
+}
+
+function Gallery({ data, full, onOpen, onOpening, refresh }: { data: TargetsResponse; full: boolean; onOpen: (id: string) => void; onOpening: (opening: Opened | null) => void; refresh: () => Promise<void> }) {
+  const [picked, setPicked] = useState(() => localStorage.getItem(MODE_KEY) as Mode | null);
+  const [url, setUrl] = useState('');
+  const [sizeId, setSizeId] = useState('');
+  const [custom, setCustom] = useState({ width: 1024, height: 768 });
+  const [error, setError] = useState('');
+
+  const browsers = data.targets.filter((item) => item.engine !== 'phone');
+  const phones = data.targets.filter((item) => item.engine === 'phone');
+  const mode: Mode = browsers.length === 0 && phones.length > 0 ? 'app' : picked ?? 'website';
+
+  const start = async ({ target, preset, name }: Choice, size: { presetId: string } | { width: number; height: number } = { presetId: preset.id }) => {
     setError('');
+    onOpening({ name, engine: target.engine, preset, seconds: target.engine === 'phone' ? PHONE_SECONDS : BROWSER_SECONDS });
     try {
-      const size = custom ? { width: Number(form.get('width')), height: Number(form.get('height')) } : preset ? { presetId: preset.id } : {};
-      onOpen((await api.create({ targetId: target.id, ...size, ...(url ? { url } : {}) })).id);
+      onOpen((await api.create({ targetId: target.id, ...size, ...(mode === 'website' && url.trim() ? { url } : {}) })).id);
     } catch (cause) {
       setError((cause as Error).message || t.offline.title);
-      setBusy(false);
+      onOpening(null);
       void refresh();
     }
   };
+  const choose = (next: Mode) => {
+    localStorage.setItem(MODE_KEY, next);
+    setPicked(next);
+    setError('');
+  };
+
+  const simulated = imitated(data.targets);
+  const own = phones.flatMap((target): Choice[] => (target.note === 'virtualPhone' || target.note === 'simulator'
+    ? target.presets.map((preset) => ({ target, preset, name: preset.label, detail: detailOf(target) }))
+    : [{ target, preset: target.presets[0]!, name: target.name, detail: target.busy ? t.start.busy : detailOf(target) }]));
+  const models = own.filter((item) => item.target.note === 'virtualPhone' || item.target.note === 'simulator');
+  const connected = own.filter((item) => !models.includes(item));
+  const sizes = browsers[0]?.presets.filter((item) => !item.touch) ?? [];
+  const size = sizeId === 'custom' ? { id: 'custom', label: t.start.custom, touch: false, ...custom } : sizes.find((item) => item.id === sizeId) ?? sizes[0];
+  const computers = size ? browsers.map((target): Choice => ({ target, preset: size, name: target.name, detail: target.version.split('.').slice(0, 2).join('.') + (target.on ? ` ${t.links.on(target.on)}` : '') })) : [];
+  const startComputer = (choice: Choice) => void start(choice, sizeId === 'custom' ? custom : { presetId: choice.preset.id });
+  const row = (title: string, choices: Choice[], note?: string) => choices.length > 0 && <Row title={title} note={note} choices={choices} disabled={full} onStart={(choice) => void start(choice)} />;
 
   return (
-    <section>
+    <section className="gallery">
       <h1>{t.start.title}</h1>
-      <form onSubmit={(event) => void submit(event)}>
-        {(!target || target.capabilities.url) && (
-          <label className="field address">{target?.engine === 'phone' ? t.start.link : t.start.url}
-            <input name="url" type="text" inputMode="url" placeholder={target?.engine === 'phone' ? t.start.linkPlaceholder : t.start.urlPlaceholder} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-          </label>
-        )}
-        {data.targets.length === 0 ? <p>{t.start.none}</p> : (
-          <fieldset className="browsers">
-            <legend>{t.start.browser}</legend>
-            {data.targets.map((item) => (
-              <label key={item.id} className="browser">
-                <input type="radio" name="target" value={item.id} disabled={item.busy} checked={item.id === target?.id} onChange={() => setTargetId(item.id)} />
-                <Flag engine={item.engine} />
-                <span className="browser-name">{item.name}{item.on && <span className="quiet"> {t.links.on(item.on)}</span>}</span>
-                <span className="version">{item.busy ? t.start.busy : item.version}</span>
-                {item.note && item.id === target?.id && <span className="note">{t.notes[item.note]}</span>}
+      <div className="modes" role="group" aria-label={t.start.title}>
+        {(['website', 'app'] as const).map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => choose(item)}>{t.start.modes[item]}</button>)}
+      </div>
+      {mode === 'website' && (
+        <form onSubmit={(event) => { event.preventDefault(); if (computers[0] && !full) startComputer(computers[0]); }}><label className="field address">{t.start.url}
+          <input value={url} onChange={(event) => setUrl(event.target.value)} type="text" inputMode="url" placeholder={t.start.urlPlaceholder} autoComplete="off" autoCapitalize="none" spellCheck={false} />
+        </label></form>
+      )}
+      <p className="lead">{mode === 'website' ? t.start.howWebsite : t.start.howApp}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {full && <p className="error">{t.berths.full}</p>}
+      {data.waiting.map((device) => <p key={device.name} className="error">{t.start.waitingDevice[device.reason](device.name)}</p>)}
+
+      {mode === 'website' ? <>
+        {browsers.length === 0 && <p>{t.start.none}</p>}
+        {size && (
+          <Row title={t.start.groups.computers} disabled={full} choices={computers} onStart={startComputer}>
+            <div className="row">
+              <label className="inline">{t.start.screen}
+                <select value={size.id} onChange={(event) => setSizeId(event.target.value)}>
+                  {sizes.map((item) => <option key={item.id} value={item.id}>{item.label}, {item.width} × {item.height}</option>)}
+                  <option value="custom">{t.start.custom}</option>
+                </select>
               </label>
-            ))}
-          </fieldset>
+              {sizeId === 'custom' && (['width', 'height'] as const).map((side) => <label key={side} className="inline">{t.start[side]}<input className="short" type="number" min={200} max={3840} value={custom[side]} onChange={(event) => setCustom({ ...custom, [side]: Number(event.target.value) })} /></label>)}
+            </div>
+          </Row>
         )}
-        {data.waiting.map((device) => <p key={device.name} className="error">{t.start.waitingDevice[device.reason](device.name)}</p>)}
-        {target && (target.presets.length > 1 || target.capabilities.resize) && (
-          <div className="row">
-            <label className="field grow">{t.start.screen}
-              <select value={custom ? 'custom' : preset?.id} onChange={(event) => setPresetId(event.target.value)}>
-                {target.presets.map((item) => <option key={item.id} value={item.id}>{item.touch && target.capabilities.resize ? t.start.simulated(item.label) : item.label}, {item.width} × {item.height}</option>)}
-                {target.capabilities.resize && <option value="custom">{t.start.custom}</option>}
-              </select>
-            </label>
-            {custom && <>
-              <label className="field short">{t.start.width}<input name="width" type="number" min={200} max={3840} defaultValue={1024} required /></label>
-              <label className="field short">{t.start.height}<input name="height" type="number" min={200} max={3840} defaultValue={768} required /></label>
-            </>}
-          </div>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-        {full && !busy && <p className="error">{t.berths.full}</p>}
-        {target && <button className="primary large" disabled={busy || full}>{target.engine === 'phone' ? (busy ? t.start.openingPhone : t.start.openPhone) : busy ? t.start.opening : t.start.open}</button>}
-      </form>
-      <AddBrowsers data={data} refresh={refresh} />
-      <Links onChange={refresh} />
+        {row(t.start.groups.phones, simulated.filter((item) => shapeOf(item.preset) === 'phone'), t.start.imitatedNote)}
+        {row(t.start.groups.tablets, simulated.filter((item) => shapeOf(item.preset) === 'tablet'))}
+        {row(t.start.groups.ownBrowser, [...connected, ...models], t.start.ownBrowserNote)}
+      </> : <>
+        {phones.length === 0 && <p>{t.start.noPhone}</p>}
+        {row(t.start.groups.connected, connected, t.start.connectedNote)}
+        {row(t.start.groups.phones, models.filter((item) => shapeOf(item.preset) === 'phone'), models.some((item) => item.target.note === 'virtualPhone') ? t.start.modelsNote : undefined)}
+        {row(t.start.groups.tablets, models.filter((item) => shapeOf(item.preset) === 'tablet'))}
+        {!models.some((item) => item.target.note === 'simulator') && <p className="quiet">{t.start.noIphone}</p>}
+      </>}
+    </section>
+  );
+}
+
+function Row({ title, note, choices, disabled, onStart, children }: { title: string; note?: string | undefined; choices: Choice[]; disabled: boolean; onStart: (choice: Choice) => void; children?: React.ReactNode }) {
+  return (
+    <section className="line-up" aria-label={title}>
+      <div className="line-up-head"><h2>{title}</h2>{children}</div>
+      {note && <p className="quiet">{note}</p>}
+      <ul>
+        {choices.map((choice) => (
+          <li key={`${choice.target.id} ${choice.preset.id}`}>
+            <button type="button" disabled={disabled || choice.target.busy} title={choice.target.note && t.notes[choice.target.note]} onClick={() => onStart(choice)}>
+              <Device preset={choice.preset} engine={choice.target.engine} />
+              <span className="device-name">{choice.name}</span>
+              <span className="quiet">{choice.detail}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -175,40 +231,45 @@ function AddBrowsers({ data, refresh }: { data: TargetsResponse; refresh: () => 
   );
 }
 
-function Berths({ data, onOpen, refresh }: { data: SessionsResponse; onOpen: (id: string) => void; refresh: () => Promise<void> }) {
+/** Sessions that are open now. */
+function Running({ data, onOpen, refresh }: { data: SessionsResponse; onOpen: (id: string) => void; refresh: () => Promise<void> }) {
   const running = data.sessions.filter((item) => item.state === 'running');
-  const past = data.sessions.filter((item) => item.state === 'ended').slice(0, 8);
-  const free = Math.max(0, data.maxSessions - running.length);
+  if (running.length === 0) return null;
   const end = async (id: string) => {
     await api.end(id).catch(() => undefined);
     await refresh();
   };
-
   return (
-    <aside className="quay" aria-labelledby="berths">
-      <h2 id="berths">{t.berths.title} <span className="quiet">{t.berths.count(running.length, data.maxSessions)}</span></h2>
+    <section aria-labelledby="open-now" className="running">
+      <h2 id="open-now">{t.berths.title}</h2>
       <ul className="berths">
         {running.map((item) => (
-          <li key={item.id} className="berth taken">
+          <li key={item.id} className="berth">
             <Flag engine={item.engine} />
-            <span className="grow"><strong>{item.targetName}</strong><br />{item.presetLabel}</span>
-            <button onClick={() => onOpen(item.id)}>{t.berths.open}</button>
+            <span className="grow"><strong>{item.engine === 'phone' ? item.presetLabel : item.targetName}</strong><br /><span className="quiet">{item.engine === 'phone' ? item.targetName : item.presetLabel}</span></span>
+            <button className="primary" onClick={() => onOpen(item.id)}>{t.berths.open}</button>
             <button onClick={() => void end(item.id)} aria-label={`${t.berths.end} ${item.targetName}`}>{t.berths.end}</button>
           </li>
         ))}
-        {Array.from({ length: free }, (_, index) => <li key={index} className="berth">{t.berths.free}</li>)}
       </ul>
-      <h2>{t.berths.past}</h2>
-      {past.length === 0 ? <p className="quiet">{t.berths.noPast}</p> : (
-        <ul className="past">
-          {past.map((item) => (
-            <li key={item.id}>
-              <Flag engine={item.engine} />
-              <span>{item.targetName}, {t.berths.minutes(Math.round(((item.endedAt ?? item.createdAt) - item.createdAt) / 60_000))}. <span className="quiet">{item.endReason && t.ended.reasons[item.endReason]}</span></span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
+    </section>
+  );
+}
+
+function Past({ data }: { data: SessionsResponse }) {
+  const past = data.sessions.filter((item) => item.state === 'ended').slice(0, 8);
+  if (past.length === 0) return null;
+  return (
+    <details className="extra">
+      <summary>{t.berths.past}</summary>
+      <ul className="past">
+        {past.map((item) => (
+          <li key={item.id}>
+            <Flag engine={item.engine} />
+            <span>{item.engine === 'phone' ? item.presetLabel : `${item.targetName}, ${item.presetLabel}`}, {t.berths.minutes(Math.round(((item.endedAt ?? item.createdAt) - item.createdAt) / 60_000))}. <span className="quiet">{item.endReason && t.ended.reasons[item.endReason]}</span></span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

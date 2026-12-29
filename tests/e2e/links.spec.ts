@@ -21,17 +21,18 @@ test('a tester links another computer and uses its phone', async ({ page }, info
     await page.getByLabel('Link code').fill(writeLinkCode({ name: 'Office Mac', url: far.url, token: far.token }, key));
     await page.getByRole('button', { name: 'Link computer' }).click();
     await expect(page.getByText('Office Mac Ready')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Fake phone on Office Mac' })).toBeChecked();
+    const far1 = page.getByRole('button', { name: /Fake phone.*on Office Mac/ });
+    await expect(far1).toBeVisible();
     await page.screenshot({ path: info.outputPath('links.png'), fullPage: true });
 
-    await page.getByRole('button', { name: 'Open phone' }).click();
+    await far1.click();
     await pictureShown(page);
     await clickRemote(page, { x: 100, y: 200 });
     await expect.poll(() => phone.sessions[0]!.commands.filter((command) => command.type === 'pointer' && command.action === 'up').length).toBe(1);
     await page.getByRole('button', { name: 'End session' }).click();
     await page.getByRole('button', { name: 'Start another session' }).click();
     await page.getByRole('button', { name: 'Remove Office Mac' }).click();
-    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(far1).toHaveCount(0);
   } finally {
     await hub.stop();
     await far.stop();

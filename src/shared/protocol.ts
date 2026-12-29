@@ -86,6 +86,8 @@ export interface Preset {
   width: number;
   height: number;
   touch: boolean;
+  /** Pixels of the screen per point of its layout, when width and height are given in pixels. */
+  scale?: number;
 }
 
 export type EngineName = 'chrome' | 'edge' | 'chromium' | 'firefox' | 'webkit' | 'phone';

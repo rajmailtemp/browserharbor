@@ -10,11 +10,8 @@ for (const name of BROWSERS) {
     const label = name === 'Chrome 1' ? /^Chrome 1\d\d\.(?!0\.6099)/ : new RegExp(`^${name.replace(/[()]/g, '\\$&')}`);
     test.skip(!targets.some((target) => label.test(`${target.name} ${target.version}`)), `${name} is not on this computer`);
     await page.goto(`${hub.url}/#token=${hub.token}`);
-    await expect(page.getByRole('radio').first()).toBeVisible();
-    const radio = await page.getByRole('radio').evaluateAll((items, source) => items.findIndex((item) => new RegExp(source).test((item as HTMLInputElement).labels![0]!.innerText.replace(/\s+/g, ' ').trim())), label.source);
-    await page.getByRole('radio').nth(radio).check();
     await page.getByLabel('Page address').fill(demoUrl);
-    await page.getByRole('button', { name: 'Open browser' }).click();
+    await page.getByRole('region', { name: 'Computers' }).getByRole('button', { name: label }).click();
     await pictureShown(page);
     expect(page.url()).not.toContain(hub.token);
     await expect(page.getByRole('button', { name: 'Demo harbour', exact: true })).toBeVisible();
@@ -64,7 +61,7 @@ test.beforeEach(({ page }) => {
 
 test('page dialogs, lists, console, network and downloads are shown', async ({ page, hub, demoUrl }, info) => {
   await page.goto(`${hub.url}/#token=${hub.token}`);
-  await expect(page.getByRole('radio').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Computers' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('start.png') });
   await openSession(page, hub, 'Chromium', demoUrl);
 
@@ -128,9 +125,9 @@ test('without the token nothing is shown, and a stopped server is explained', as
   await expect(page.getByRole('heading', { name: 'This page needs its access link' })).toBeVisible();
   await page.getByLabel('Or paste the token here').fill(hub.token);
   await page.getByRole('button', { name: 'Unlock' }).click();
-  await expect(page.getByRole('heading', { name: 'Test on a real browser or phone' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What do you want to test?' })).toBeVisible();
   await page.setViewportSize({ width: 360, height: 780 });
-  await expect(page.getByRole('radio').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Computers' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('phone-width.png'), fullPage: true });
   const tooWide = await page.locator('main *').evaluateAll((items) => items.filter((item) => item.getBoundingClientRect().right > 360).map((item) => `${item.tagName} ${item.textContent!.slice(0, 40)}`));
   expect(tooWide).toEqual([]);

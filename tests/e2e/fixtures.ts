@@ -30,12 +30,10 @@ export async function pictureShown(page: Page): Promise<void> {
 }
 
 /** Opens the dashboard, picks a browser by its visible name, and waits for the live picture. */
-export async function openSession(page: Page, hub: { url: string; token: string }, browserName: string, url: string, screen?: string): Promise<void> {
+export async function openSession(page: Page, hub: { url: string; token: string }, browserName: string, url: string): Promise<void> {
   await page.goto(`${hub.url}/#token=${hub.token}`);
-  await page.getByRole('radio', { name: browserName }).first().check();
-  if (screen) await page.getByLabel('Screen').selectOption(screen);
   await page.getByLabel('Page address').fill(url);
-  await page.getByRole('button', { name: 'Open browser' }).click();
+  await page.getByRole('region', { name: 'Computers' }).getByRole('button', { name: browserName }).first().click();
   await pictureShown(page);
   await expect(page.getByRole('button', { name: 'Demo harbour', exact: true })).toBeVisible();
 }

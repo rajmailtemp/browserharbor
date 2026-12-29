@@ -38,7 +38,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
     <main className={phone ? 'session phone' : 'session'}>
       <div className="bar">
         <button onClick={onLeave}>{t.session.leave}</button>
-        {session && <span className="who"><Flag engine={session.engine} /> <strong>{session.targetName}</strong> <span className="quiet">{session.targetVersion}</span></span>}
+        {session && <span className="who"><Flag engine={session.engine} /> <strong>{phone ? session.presetLabel : session.targetName}</strong> <span className="quiet">{phone ? session.targetName : session.targetVersion.split('.').slice(0, 2).join('.')}</span></span>}
         {capabilities?.url && (capabilities.history ? <Address tab={active} send={send} /> : <OpenLink send={send} />)}
         <span className="grow" />
         {capabilities && capabilities.appTypes.length > 0 && (
