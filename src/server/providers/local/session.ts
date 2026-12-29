@@ -25,7 +25,7 @@ export interface LocalSessionOptions {
 
 const TITLE_REFRESH_MS = 1000;
 /** How long to wait for an expected picture before restarting the stream, for each attempt. */
-const PICTURE_WAITS_MS = [400, 800, 1600, 3200];
+const PICTURE_WAITS_MS = [400, 800, 1600, 3200, 5000, 5000, 5000, 5000, 5000, 5000];
 const SHAPE_TOLERANCE = 0.02;
 /** After this many a wrong picture is better than none. */
 const WRONG_PICTURES = 3;
@@ -49,6 +49,7 @@ export class LocalSession implements ProviderSession {
   #cast: { page: Page; key: string } | null = null;
   #castWork: Promise<void> = Promise.resolve();
   #pictureTimer: NodeJS.Timeout | undefined;
+  #pictureTurn = 0;
   #wrongPictures = 0;
   #nextEntryId = 1;
   #closing: Promise<void> | null = null;
@@ -124,7 +125,7 @@ export class LocalSession implements ProviderSession {
     this.#closing ??= (async () => {
       this.#input.clear();
       clearInterval(this.#titleTimer);
-      clearTimeout(this.#pictureTimer);
+      this.#stopExpecting();
       // Rarely, a browser never confirms that it closed. The tester must not wait for it. It ends with BrowserHarbor at the latest.
       let timer: NodeJS.Timeout | undefined;
       await Promise.race([this.#o.browser.close().catch(() => undefined), new Promise((resolve) => { timer = setTimeout(resolve, CLOSE_MS); })]);
@@ -315,12 +316,12 @@ export class LocalSession implements ProviderSession {
         size, quality: this.#o.frameQuality,
         onFrame: ({ data }) => {
           // The size reported with a picture is in device pixels for simulated phones in WebKit, so use our own.
-          if (this.#activeId !== tab.id) return;
+          if (this.#activeId !== tab.id || size.width !== this.#viewport.width || size.height !== this.#viewport.height) return;
           // The first picture can still show the window before it got its size. The timer then asks for another.
           const real = jpegSize(data);
           if (real && Math.abs((real.width / real.height) * (size.height / size.width) - 1) > SHAPE_TOLERANCE && this.#wrongPictures++ < WRONG_PICTURES) return;
           this.#wrongPictures = 0;
-          clearTimeout(this.#pictureTimer);
+          this.#stopExpecting();
           this.#o.output.frame({ data, ...size, kind: FrameKind.picture });
         },
       });
@@ -334,19 +335,31 @@ export class LocalSession implements ProviderSession {
    * the stream is starting. If no picture follows a change that must cause one, start again.
    */
   #expectPicture(attempt = 0): void {
-    clearTimeout(this.#pictureTimer);
+    this.#stopExpecting();
     const wait = PICTURE_WAITS_MS[attempt];
-    if (wait === undefined || this.#closing) return;
-    this.#pictureTimer = setTimeout(() => {
-      const stuck = this.#cast;
-      this.#castWork = this.#castWork.then(async () => {
-        if (!stuck || this.#cast !== stuck) return;
-        this.#cast = null;
-        await stuck.page.screencast.stop();
-      }).catch(() => undefined);
-      this.#updateCast();
-      this.#expectPicture(attempt + 1);
-    }, wait);
+    if (wait === undefined) return;
+    const turn = this.#pictureTurn;
+    // The time only counts from when the stream has started, which can take many seconds on a busy computer.
+    void this.#castWork.then(() => {
+      if (turn !== this.#pictureTurn || this.#closing) return;
+      this.#pictureTimer = setTimeout(() => this.#restartCast(attempt), wait);
+    });
+  }
+
+  #stopExpecting(): void {
+    this.#pictureTurn++;
+    clearTimeout(this.#pictureTimer);
+  }
+
+  #restartCast(attempt: number): void {
+    const stuck = this.#cast;
+    this.#castWork = this.#castWork.then(async () => {
+      if (!stuck || this.#cast !== stuck) return;
+      this.#cast = null;
+      await stuck.page.screencast.stop();
+    }).catch(() => undefined);
+    this.#updateCast();
+    this.#expectPicture(attempt + 1);
   }
 
   // ---- Input ----
