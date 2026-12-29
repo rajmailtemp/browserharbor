@@ -1,0 +1,62 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      BROWSERHARBOR_BROWSERS_DIR: ${{ github.workspace }}/.cache/browsers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache/browsers
+          key: browsers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - run: npm run test:setup
+      - name: Prepare Linux for browsers
+        if: runner.os == 'Linux'
+        run: |
+          npx playwright install-deps
+          # Ubuntu blocks the sandbox of browsers that were not installed as system packages.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results-${{ matrix.os }}
+          path: test-results
+
+  # GitHub's Linux computers can run a virtual phone at full speed. Its Windows and macOS ones cannot.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BROWSERHARBOR_ANDROID_DIR: ${{ github.workspace }}/.cache/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Allow hardware virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: npm run test:setup -- android
+      - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts
