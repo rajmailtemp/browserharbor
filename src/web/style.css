@@ -118,6 +118,7 @@ progress { accent-color: var(--water); }
 .count { margin-left: .4rem; padding: 0 .4rem; border-radius: 1rem; background: var(--rope); font-size: .875rem; }
 .count.bad { background: var(--alarm); color: var(--deck); }
 .panel { overflow: auto; padding: .5rem .75rem; font-size: .9375rem; }
+.find { position: sticky; top: -.5rem; width: 100%; margin-bottom: .25rem; }
 .console li:not(.end) { display: flex; gap: .75rem; padding: .2rem 0; }
 .console .level { width: 4.5rem; flex: none; }
 .console .text { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -150,3 +151,10 @@ tr.bad { color: var(--alarm); }
 .apps li { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .apps .grow { flex-basis: 100%; overflow-wrap: anywhere; }
 a { color: var(--water); }
+
+.links { border-top: 1px solid var(--rope); padding-top: 1.5rem; }
+.links summary { cursor: pointer; font-weight: 600; }
+.links ol { padding-left: 1.25rem; display: grid; gap: .75rem; }
+.links ul { list-style: none; padding: 0; }
+.links li { overflow-wrap: anywhere; }
+.links li.row { align-items: center; }

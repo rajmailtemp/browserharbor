@@ -3,6 +3,7 @@ import type { InstallRequest, SessionsResponse, TargetsResponse } from '../../sh
 import { api, ApiError } from '../api.ts';
 import { t } from '../strings.ts';
 import { Flag } from './Flag.tsx';
+import { Links } from './Links.tsx';
 
 const REFRESH_MS = 2000;
 
@@ -85,7 +86,7 @@ function OpenForm({ data, full, onOpen, refresh }: { data: TargetsResponse; full
       <h1>{t.start.title}</h1>
       <form onSubmit={(event) => void submit(event)}>
         {(!target || target.capabilities.url) && (
-          <label className="field address">{t.start.url}
+          <label className="field address">{target?.engine === 'phone' ? t.start.link : t.start.url}
             <input name="url" type="text" inputMode="url" placeholder={target?.engine === 'phone' ? t.start.linkPlaceholder : t.start.urlPlaceholder} autoComplete="off" autoCapitalize="none" spellCheck={false} />
           </label>
         )}
@@ -96,7 +97,7 @@ function OpenForm({ data, full, onOpen, refresh }: { data: TargetsResponse; full
               <label key={item.id} className="browser">
                 <input type="radio" name="target" value={item.id} disabled={item.busy} checked={item.id === target?.id} onChange={() => setTargetId(item.id)} />
                 <Flag engine={item.engine} />
-                <span className="browser-name">{item.name}</span>
+                <span className="browser-name">{item.name}{item.on && <span className="quiet"> {t.links.on(item.on)}</span>}</span>
                 <span className="version">{item.busy ? t.start.busy : item.version}</span>
                 {item.note && item.id === target?.id && <span className="note">{t.notes[item.note]}</span>}
               </label>
@@ -123,6 +124,7 @@ function OpenForm({ data, full, onOpen, refresh }: { data: TargetsResponse; full
         {target && <button className="primary large" disabled={busy || full}>{target.engine === 'phone' ? (busy ? t.start.openingPhone : t.start.openPhone) : busy ? t.start.opening : t.start.open}</button>}
       </form>
       <AddBrowsers data={data} refresh={refresh} />
+      <Links onChange={refresh} />
     </section>
   );
 }

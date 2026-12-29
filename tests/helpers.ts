@@ -13,6 +13,7 @@ import { applyEvent, emptyState, FRAME_HEADER_BYTES, type Command, type CreateSe
 
 export const TEST_BROWSERS = process.env.BROWSERHARBOR_BROWSERS_DIR ?? path.resolve('.cache/browsers');
 export const TEST_ANDROID = process.env.BROWSERHARBOR_ANDROID_DIR ?? path.resolve('.cache/android');
+export const TEST_IOS = process.env.BROWSERHARBOR_IOS_DIR ?? path.resolve('.cache/ios');
 
 type Truthy<T> = Exclude<NonNullable<T>, false | '' | 0>;
 
@@ -29,7 +30,7 @@ export async function until<T>(what: string, check: () => T | Promise<T>, timeou
 
 export function testConfig(changes: Partial<Config> = {}): Config {
   const home = mkdtempSync(path.join(tmpdir(), 'bh-test-'));
-  return { ...loadConfig({ BROWSERHARBOR_HOME: home, BROWSERHARBOR_BROWSERS_DIR: TEST_BROWSERS, BROWSERHARBOR_ANDROID_DIR: TEST_ANDROID }), port: 0, ...changes };
+  return { ...loadConfig({ BROWSERHARBOR_HOME: home, BROWSERHARBOR_BROWSERS_DIR: TEST_BROWSERS, BROWSERHARBOR_ANDROID_DIR: TEST_ANDROID, BROWSERHARBOR_IOS_DIR: TEST_IOS }), port: 0, ...changes };
 }
 
 export async function startHub(providers: SessionProvider[], changes: Partial<Config> = {}, webDir: string | null = null) {
@@ -89,7 +90,8 @@ export class LiveClient {
     return client;
   }
 
-  ack(): void { this.socket.send(JSON.stringify({ type: 'ack', seq: this.lastFrame!.seq })); }
+  /** Says that everything is shown, except the newest frames that a video decoder still holds back. */
+  ack(heldBack = 0): void { this.socket.send(JSON.stringify({ type: 'ack', seq: this.lastFrame!.seq - heldBack })); }
   send(command: Command): void { this.socket.send(JSON.stringify(command)); }
   click(x: number, y: number): void {
     this.send({ type: 'pointer', action: 'down', x, y, button: 'left' });

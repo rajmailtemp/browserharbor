@@ -3,10 +3,11 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z, type ZodType } from 'zod';
-import { CreateSession, InstallRequest, type SessionsResponse, type TargetsResponse } from '../shared/protocol.ts';
+import { CreateLink, CreateSession, InstallRequest, type LinksResponse, type SessionsResponse, type TargetsResponse } from '../shared/protocol.ts';
 import { isLocalHost, isOwnOrigin, type Auth } from './auth.ts';
 import { LiveConnections } from './live.ts';
 import { UserError, type SessionProvider } from './providers/provider.ts';
+import { RemoteProvider } from './providers/remote/index.ts';
 import type { SessionManager } from './sessions.ts';
 import type { Actor } from './store.ts';
 
@@ -61,6 +62,16 @@ export function createApp({ auth, sessions, providers, maxSessions, webDir }: Ap
     if (!provider) throw new UserError(400, 'notSupported', 'This is not available for download, or it is already here.');
     return reply.code(202).send(provider.install!(wanted));
   });
+
+  const remote = providers.find((provider) => provider instanceof RemoteProvider);
+  if (remote) {
+    app.get('/api/links', async (): Promise<LinksResponse> => ({ linkKey: remote.linkKey, links: remote.links() }));
+    app.post('/api/links', async (request, reply) => reply.code(201).send(await remote.link(body(request, CreateLink).code)));
+    app.delete<ById>('/api/links/:id', async (request, reply) => {
+      remote.unlink(request.params.id);
+      return reply.code(204).send();
+    });
+  }
 
   app.get('/api/sessions', async (request): Promise<SessionsResponse> => ({ sessions: sessions.list(request.actor), maxSessions }));
   app.post('/api/sessions', async (request, reply) => reply.code(201).send(await sessions.create(request.actor, body(request, CreateSession))));

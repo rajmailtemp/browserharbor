@@ -1,4 +1,4 @@
-import type { AppAction, ConnectionSpeed, ConsoleEntry, DeviceButton, EndReason, NoticeCode, Target, WaitingDevice } from '../shared/protocol.ts';
+import type { AppAction, ConnectionSpeed, ConsoleEntry, DeviceButton, EndReason, Link, NoticeCode, Target, WaitingDevice } from '../shared/protocol.ts';
 
 /** All text in the dashboard. Translate this file to add a language. */
 export const t = {
@@ -16,7 +16,7 @@ export const t = {
 
   start: {
     title: 'Test on a real browser or phone',
-    url: 'Page address',
+    url: 'Page address', link: 'Page address or app link',
     urlPlaceholder: 'example.com or localhost:3000',
     linkPlaceholder: 'example.com, localhost:3000 or myapp://cart',
     browser: 'Browser or phone',
@@ -39,6 +39,7 @@ export const t = {
     waitingDevice: {
       unauthorized: (name: string) => `${name} is connected but not allowed yet. Unlock it and accept “Allow USB debugging”.`,
       offline: (name: string) => `${name} is connected but not answering. Unplug it and connect it again.`,
+      noXcode: (name: string) => `${name} need Xcode. Install it from the App Store, open it once, then come back.`,
     } satisfies Record<WaitingDevice['reason'], (name: string) => string>,
     download: (name: string) => `Download ${name}`,
     olderChrome: 'Older Chrome version',
@@ -53,7 +54,22 @@ export const t = {
     virtualPhone: 'Runs on this computer. Every session starts clean, and everything is erased when it ends.',
     emulator: 'An emulator that is already running. Apps you install are removed when the session ends.',
     realPhone: 'Apps you install are removed when the session ends. Pages you open stay in the phone’s own browser history.',
+    simulator: 'Apple’s own simulator with real Safari. Every session starts clean, and everything is erased when it ends.',
   } satisfies Record<NonNullable<Target['note']>, string>,
+
+  links: {
+    title: 'Use another computer',
+    intro: 'Browsers and phones of another computer can be used from here. iPhone simulators need a Mac, because Apple allows them on Macs only.',
+    step1: 'Copy your link key. It is not a secret.',
+    step2: 'On the other computer, start BrowserHarbor with this key: npm run share -- (your key)',
+    step3: 'It prints a link code. Paste the code here.',
+    noMac: 'No Mac? GitHub lends you one for free while you test your own app.', noMacLink: 'Read how',
+    key: 'Link key', copy: 'Copy key', copied: 'Copied',
+    code: 'Link code', add: 'Link computer', adding: 'Linking…',
+    states: { connecting: 'Connecting…', online: 'Ready', offline: 'Not answering' } satisfies Record<Link['state'], string>,
+    remove: (name: string) => `Remove ${name}`,
+    on: (name: string) => `on ${name}`,
+  },
 
   berths: {
     title: 'Sessions',
@@ -97,11 +113,12 @@ export const t = {
     log: 'App log',
     noLog: 'Messages, errors and crashes of the apps you install appear here.',
     apps: 'Apps', noApps: 'Install an .apk file, or drop it on the phone. It opens by itself and is removed when the session ends.',
+    noIphoneApps: 'Install a simulator build, or drop it on the phone: a .zip or .tar.gz file that contains the .app folder. Apps from the App Store and builds for real iPhones cannot run on a simulator.',
     actions: { open: 'Open', stop: 'Stop', clear: 'Clear data', remove: 'Remove' } satisfies Record<AppAction, string>,
     confirmRemove: 'Click again to remove',
     buttonsLabel: 'Phone buttons',
     buttons: { back: 'Back', home: 'Home', recents: 'Recent apps', power: 'Power', volumeUp: 'Volume +', volumeDown: 'Volume −' } satisfies Record<DeviceButton, string>,
-    connection: 'Connection',
+    connection: 'Connection', changing: 'Changing…',
     connectionNote: 'Slow speeds work for apps that use the phone’s proxy setting. Most apps do; some games and Flutter apps do not.',
     speeds: { full: 'Full speed', '4g': '4G (9 Mbit/s)', '3g': '3G (1.5 Mbit/s)', '2g': '2G (250 kbit/s)', offline: 'Offline' } satisfies Record<ConnectionSpeed, string>,
     location: 'Location', latitude: 'Latitude', longitude: 'Longitude', setLocation: 'Set location',
@@ -110,6 +127,7 @@ export const t = {
     controls: 'Phone',
     label: 'Page details',
     console: 'Console', network: 'Network', downloads: 'Downloads', clear: 'Clear',
+    find: 'Find in log', noMatch: 'No messages contain this text.',
     noConsole: 'Messages and errors from the page appear here.',
     noNetwork: 'Requests made by the page appear here.',
     noDownloads: 'Files the page downloads appear here.',

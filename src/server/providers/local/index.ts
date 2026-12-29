@@ -5,7 +5,7 @@ import { LocalBrowsers } from './browsers.ts';
 import { contextOptions, presetsFor } from './presets.ts';
 import { LocalSession } from './session.ts';
 
-const DESKTOP: Capabilities = { pointer: 'mouse', keyboard: true, url: true, history: true, tabs: true, resize: true, rotate: false, console: true, network: true, appInstall: false, buttons: false, location: false, connections: [] };
+const DESKTOP: Capabilities = { pointer: 'mouse', keyboard: true, url: true, history: true, tabs: true, resize: true, rotate: false, console: true, network: true, appTypes: [], buttons: [], location: false, connections: [] };
 
 export interface LocalProviderOptions { browsersDir: string; frameQuality: number; browserSandbox: boolean }
 

@@ -4,6 +4,8 @@ export interface ScreenEvents {
   /** A frame is on the screen, or was skipped, so the server may send another. */
   done(seq: number): void;
   shown(): void;
+  /** Decoding stopped, so a frame that needs no earlier ones must come next. */
+  broken(): void;
   /** This browser cannot show video from phones. */
   unsupported(): void;
 }
@@ -82,7 +84,7 @@ export class Screen {
       error: (error) => {
         if (decoder !== this.#decoder) return;
         if (error.name === 'NotSupportedError') this.#events.unsupported();
-        // Telling the server that these are done makes it send a new key frame when it falls behind.
+        else this.#events.broken();
         for (const frame of (waiting as { seq: number }[]).splice(0)) this.#events.done(frame.seq);
       },
     });

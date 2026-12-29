@@ -1,15 +1,15 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.ts';
-import { AndroidProvider } from './providers/android/index.ts';
-import { LocalProvider } from './providers/local/index.ts';
+import { createProviders } from './providers/all.ts';
+import { RemoteProvider } from './providers/remote/index.ts';
 import { startServer } from './server.ts';
 
 const webDir = fileURLToPath(new URL('../../dist/web', import.meta.url));
 
 try {
   const config = loadConfig();
-  const server = await startServer(config, [await LocalProvider.create(config), new AndroidProvider(config)], existsSync(webDir) ? webDir : null);
+  const server = await startServer(config, [...(await createProviders(config)), new RemoteProvider(config.home)], existsSync(webDir) ? webDir : null);
 
   let stopping = false;
   const stop = (signal: string) => {

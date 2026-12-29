@@ -8,7 +8,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { UserError } from '../provider.ts';
 import type { AdbClient } from './adb.ts';
-import { installPackage } from './download.ts';
+import { installPackage } from '../packages.ts';
 import { emulatorPackage, imagePackage } from './packages.ts';
 
 const HOST_FILE = fileURLToPath(new URL('./emulatorHost.ts', import.meta.url));

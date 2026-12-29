@@ -1,13 +1,14 @@
+import type { Package } from '../packages.ts';
+
 /**
  * Exact versions and checksums, taken from Google's package list. Newer versions are not picked up
  * automatically: a changed emulator can break the prepared phone, so an update is a tested change.
  */
-export interface Package { url: string; size: number; sha1: string }
 
 const BASE = 'https://dl.google.com/android/repository/';
 export const TERMS = 'https://developer.android.com/studio/terms';
 
-const pack = (file: string, size: number, sha1: string): Package => ({ url: BASE + file, size, sha1 });
+const pack = (file: string, size: number, sha1: string): Package => ({ url: BASE + file, size, hash: `sha1:${sha1}` });
 
 const TOOLS: Record<string, Package> = {
   win32: pack('platform-tools_r37.0.3-win.zip', 8_188_601, '7fea85bc18d0480bc81d3603952d666f49496e5a'),

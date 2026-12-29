@@ -1,4 +1,4 @@
-import { normalizeUrl } from '../local/urlPolicy.ts';
+import { normalizeUrl } from './local/urlPolicy.ts';
 
 /** These would read the phone's files, run code, or start hidden parts of other apps. */
 const BLOCKED = new Set(['file:', 'content:', 'javascript:', 'data:', 'intent:', 'android-app:', 'vbscript:', 'about:', 'blob:']);

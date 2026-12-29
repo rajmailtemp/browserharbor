@@ -6,7 +6,7 @@ import type { Actor } from './store.ts';
 
 /** The live connection cannot send an Authorization header, so the token travels as a subprotocol. */
 export const WS_PROTOCOL = 'browserharbor';
-const WS_TOKEN_PREFIX = 'token.';
+export const WS_TOKEN_PREFIX = 'token.';
 
 export function loadToken(home: string): string {
   const file = path.join(home, 'token');

@@ -27,7 +27,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
 
   const capabilities = session?.capabilities;
   const active = state.tabs.find((tab) => tab.active);
-  const phone = capabilities?.pointer === 'touch' && capabilities.buttons;
+  const phone = capabilities?.pointer === 'touch' && capabilities.buttons.length > 0;
   const install = (file: File) => {
     setInstalling(file.name);
     attempt(api.installApp(sessionId, file).finally(() => setInstalling('')));
@@ -41,9 +41,9 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
         {session && <span className="who"><Flag engine={session.engine} /> <strong>{session.targetName}</strong> <span className="quiet">{session.targetVersion}</span></span>}
         {capabilities?.url && (capabilities.history ? <Address tab={active} send={send} /> : <OpenLink send={send} />)}
         <span className="grow" />
-        {capabilities?.appInstall && (
+        {capabilities && capabilities.appTypes.length > 0 && (
           <label className="button">{installing ? t.session.installing : t.session.installApp}
-            <input type="file" className="hidden" accept=".apk" disabled={!!installing} onChange={(event) => { const file = event.target.files?.[0]; if (file) install(file); event.target.value = ''; }} />
+            <input type="file" className="hidden" accept={capabilities.appTypes.join(',')} disabled={!!installing} onChange={(event) => { const file = event.target.files?.[0]; if (file) install(file); event.target.value = ''; }} />
           </label>
         )}
         <button onClick={() => attempt(api.screenshot(sessionId))}>{t.session.screenshot}</button>
@@ -68,7 +68,7 @@ export function SessionScreen({ sessionId, onLeave }: { sessionId: string; onLea
           ? <><span className="keys">{phone ? t.session.keyboardOnPhone : t.session.keyboardOn}</span><button ref={releaseButton} onClick={() => setEngaged(false)}>{t.session.release}</button></>
           : <span className="quiet">{phone ? t.session.keyboardOffPhone : t.session.keyboardOff}</span>)}
         <span className="grow" />
-        {capabilities?.buttons && <DeviceButtons send={send} />}
+        {phone && <DeviceButtons buttons={capabilities.buttons} send={send} />}
         {capabilities?.rotate && <button onClick={() => send({ type: 'rotate' })}>{t.session.rotate}</button>}
         {capabilities?.resize && <SizeForm key={`${state.viewport.width}x${state.viewport.height}`} {...state.viewport} send={send} />}
         <label className="inline">{t.session.zoom}
@@ -120,15 +120,25 @@ function OpenLink({ send }: { send: (command: Command) => void }) {
   );
 }
 
-const DEVICE_BUTTONS: DeviceButton[] = ['back', 'home', 'recents', 'volumeDown', 'volumeUp', 'power'];
 
-function DeviceButtons({ send }: { send: (command: Command) => void }) {
-  return <span role="group" className="inline" aria-label={t.phone.buttonsLabel}>{DEVICE_BUTTONS.map((button) => <button key={button} onClick={() => send({ type: 'button', button })}>{t.phone.buttons[button]}</button>)}</span>;
+function DeviceButtons({ buttons, send }: { buttons: DeviceButton[]; send: (command: Command) => void }) {
+  return <span role="group" className="inline" aria-label={t.phone.buttonsLabel}>{buttons.map((button) => <button key={button} onClick={() => send({ type: 'button', button })}>{t.phone.buttons[button]}</button>)}</span>;
 }
 
 /** Installed apps, connection and location. */
 function PhonePanel({ capabilities, state, send }: { capabilities: Capabilities; state: SessionState; send: (command: Command) => void }) {
   const [remove, setRemove] = useState('');
+  /** The speed asked for, and the speed when asking. The phone needs a few seconds to change. */
+  const [asked, setAsked] = useState<{ speed: ConnectionSpeed; from: ConnectionSpeed } | null>(null);
+  // Forget the request once the phone has changed.
+  if (asked && (asked.from !== state.connection || asked.speed === state.connection)) setAsked(null);
+  const changing = asked !== null;
+  useEffect(() => {
+    if (!changing) return;
+    // If the phone could not change, show the speed it really has.
+    const timer = setTimeout(() => setAsked(null), 20_000);
+    return () => clearTimeout(timer);
+  }, [changing]);
   const setPlace = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -138,7 +148,7 @@ function PhonePanel({ capabilities, state, send }: { capabilities: Capabilities;
     <div className="phone-panel">
       <section>
         <h2>{t.phone.apps}</h2>
-        {state.apps.length === 0 ? <p className="quiet">{t.phone.noApps}</p> : (
+        {state.apps.length === 0 ? <p className="quiet">{capabilities.appTypes.includes('.apk') ? t.phone.noApps : t.phone.noIphoneApps}</p> : (
           <ul className="apps">
             {state.apps.map((app) => (
               <li key={app.id}>
@@ -153,9 +163,14 @@ function PhonePanel({ capabilities, state, send }: { capabilities: Capabilities;
       {capabilities.connections.length > 0 && (
         <section>
           <h2 id="connection">{t.phone.connection}</h2>
-          <select aria-labelledby="connection" value={state.connection} onChange={(event) => send({ type: 'connection', speed: event.target.value as ConnectionSpeed })}>
+          <select aria-labelledby="connection" value={changing ? asked.speed : state.connection} disabled={changing} onChange={(event) => {
+            const speed = event.target.value as ConnectionSpeed;
+            setAsked({ speed, from: state.connection });
+            send({ type: 'connection', speed });
+          }}>
             {capabilities.connections.map((speed) => <option key={speed} value={speed}>{t.phone.speeds[speed]}</option>)}
           </select>
+          <span role="status" className="quiet"> {changing && t.phone.changing}</span>
           <p className="quiet">{t.phone.connectionNote}</p>
         </section>
       )}

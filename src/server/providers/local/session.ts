@@ -9,7 +9,7 @@ import { InputQueue } from './inputQueue.ts';
 import { interceptMenus, scrollAt, type MenuRequest } from './pageScripts.ts';
 import { isAllowedLocation, normalizeUrl } from './urlPolicy.ts';
 
-interface TabState { id: string; page: Page; title: string; url: string; crashed: boolean; loading: boolean; readingTitle: boolean }
+interface TabState { id: string; page: Page; title: string; url: string; crashed: boolean; loading: boolean; readingTitle: boolean; visits: number; lastVisitFailed: boolean }
 
 export interface LocalSessionOptions {
   browser: Browser;
@@ -132,7 +132,7 @@ export class LocalSession implements ProviderSession {
 
   #addTab(page: Page): void {
     if (this.#closing) return;
-    const tab: TabState = { id: randomUUID(), page, title: '', url: page.url(), crashed: false, loading: false, readingTitle: false };
+    const tab: TabState = { id: randomUUID(), page, title: '', url: page.url(), crashed: false, loading: false, readingTitle: false, visits: 0, lastVisitFailed: false };
     const popup = this.#tabs.length > 0;
     this.#tabs.push(tab);
 
@@ -243,19 +243,27 @@ export class LocalSession implements ProviderSession {
   }
 
   #load(tab: TabState, run: () => Promise<unknown>): void {
+    const visit = ++tab.visits;
+    const afterFailure = tab.lastVisitFailed;
+    tab.lastVisitFailed = false;
     tab.loading = true;
     this.#sendTabs();
     run().then((response) => {
       // Going back or forward with no history changes nothing and never fires "load".
       if (response === null && tab.loading) { tab.loading = false; this.#sendTabs(); }
     }, (error: Error) => {
-      tab.loading = false;
-      this.#sendTabs();
       const reason = (error.message.split('\n')[0] ?? '').replace(/^page\.\w+: /, '');
       // Firefox reports a port it refuses to use as the page being interrupted by itself.
       const interrupted = /^Navigation to "(.*)" is interrupted by another navigation to "(.*)"/.exec(reason);
+      // Firefox shows its error page a little after a visit has failed, which can cancel the next visit.
+      const cancelledByErrorPage = interrupted && interrupted[1] !== interrupted[2] && afterFailure && visit === tab.visits;
+      if (cancelledByErrorPage && !this.#closing) return this.#load(tab, run);
+      tab.loading = false;
+      this.#sendTabs();
       const expected = interrupted ? interrupted[1] !== interrupted[2] : /download is starting|navigation.*(cancel|abort)|ERR_ABORTED|has been closed|NS_BINDING_ABORTED|frame was detached/i.test(reason);
-      if (!expected && !this.#closing) this.#notice('navigationFailed', reason.replace(/ at https?:.*$/, ''));
+      if (expected || this.#closing) return;
+      tab.lastVisitFailed = true;
+      this.#notice('navigationFailed', reason.replace(/ at https?:.*$/, ''));
     });
   }
 

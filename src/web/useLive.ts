@@ -47,6 +47,7 @@ export function useLive(sessionId: string, canvas: React.RefObject<HTMLCanvasEle
           frames++;
           if (inputAt.current) { delays.push(performance.now() - inputAt.current); inputAt.current = 0; }
         },
+        broken: () => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'restartVideo' })); },
         unsupported: () => setNoVideo(true),
       });
       ws.onopen = () => setConnection('open');

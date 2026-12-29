@@ -47,16 +47,21 @@ export function Panels({ capabilities, state, phone, controls }: { capabilities:
 
 function Console({ entries, empty }: { entries: SessionState['console']; empty: string }) {
   const end = useRef<HTMLLIElement>(null);
-  const count = entries.length;
+  const [find, setFind] = useState('');
+  const wanted = find.trim().toLowerCase();
+  const shown = wanted ? entries.filter((entry) => `${entry.text} ${entry.source}`.toLowerCase().includes(wanted)) : entries;
+  const count = shown.length;
   // The braces matter: new browsers return a promise here, which React would try to run as a clean-up.
   useEffect(() => { void end.current?.scrollIntoView({ block: 'nearest' }); }, [count]);
-  if (count === 0) return <p className="quiet">{empty}</p>;
-  return (
+  if (entries.length === 0 && !find) return <p className="quiet">{empty}</p>;
+  return (<>
+    <input type="search" className="find" aria-label={t.panels.find} placeholder={t.panels.find} value={find} onChange={(event) => setFind(event.target.value)} />
+    {count === 0 && <p className="quiet">{t.panels.noMatch}</p>}
     <ul className="console">
-      {entries.map((entry) => <li key={entry.id} className={entry.level}><span className="level">{t.levels[entry.level]}</span><span className="text">{entry.text}</span><span className="quiet source">{entry.source}</span></li>)}
+      {shown.map((entry) => <li key={entry.id} className={entry.level}><span className="level">{t.levels[entry.level]}</span><span className="text">{entry.text}</span><span className="quiet source">{entry.source}</span></li>)}
       <li ref={end} aria-hidden="true" className="end" />
     </ul>
-  );
+  </>);
 }
 
 function Network({ entries }: { entries: SessionState['network'] }) {

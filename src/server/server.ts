@@ -12,8 +12,7 @@ const DAY_MS = 86_400_000;
 
 export interface RunningServer { url: string; token: string; stop(): Promise<void> }
 
-export async function startServer(config: Config, providers: SessionProvider[], webDir: string | null): Promise<RunningServer> {
-  const token = loadToken(config.home);
+export async function startServer(config: Config, providers: SessionProvider[], webDir: string | null, token = loadToken(config.home)): Promise<RunningServer> {
   const store = new SqliteStore(config.databaseFile);
   const sessions = new SessionManager({ store, providers, maxSessions: config.maxSessions, idleTimeoutMs: config.idleTimeoutMinutes * 60_000, filesDir: config.filesDir });
   const app = createApp({ auth: new Auth(token, store.defaultActor()), sessions, providers, maxSessions: config.maxSessions, webDir });

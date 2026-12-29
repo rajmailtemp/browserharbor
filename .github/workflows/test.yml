@@ -60,3 +60,33 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: npm run test:setup -- android
       - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts
+
+  # Real iPhone simulators, on one of GitHub's Macs.
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: write # to publish the results branch
+    env:
+      BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:setup -- ios
+      - name: Test
+        run: |
+          mkdir -p test-results/ios
+          set -o pipefail
+          node --test --test-concurrency=1 tests/server/ios.test.ts 2>&1 | tee test-results/ios/log.txt
+      - name: Publish pictures and log
+        if: always() && github.event_name == 'push'
+        run: |
+          cd test-results/ios
+          git init -q -b results-ios
+          git add .
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Results of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" results-ios

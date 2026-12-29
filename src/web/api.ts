@@ -1,4 +1,4 @@
-import type { CreateSession, InstallRequest, SessionsResponse, SessionSummary, TargetsResponse } from '../shared/protocol.ts';
+import type { CreateSession, InstallRequest, LinksResponse, SessionsResponse, SessionSummary, TargetsResponse } from '../shared/protocol.ts';
 
 const TOKEN_KEY = 'browserharbor.token';
 
@@ -47,6 +47,9 @@ export const api = {
   create: async (request: CreateSession) => (await call('/api/sessions', json('POST', request))).json() as Promise<SessionSummary>,
   end: async (id: string) => void (await call(`/api/sessions/${id}`, { method: 'DELETE' })),
   install: async (request: InstallRequest) => void (await call('/api/installs', json('POST', request))),
+  links: async () => (await call('/api/links')).json() as Promise<LinksResponse>,
+  link: async (code: string) => void (await call('/api/links', json('POST', { code }))),
+  unlink: async (id: string) => void (await call(`/api/links/${id}`, { method: 'DELETE' })),
   installApp: async (id: string, file: File) => void (await call(`/api/sessions/${id}/apps?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } })),
   screenshot: async (id: string) => save(await call(`/api/sessions/${id}/screenshot`, { method: 'POST' })),
   saveFile: async (id: string) => save(await call(`/api/files/${id}`)),

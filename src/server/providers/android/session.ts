@@ -7,7 +7,7 @@ import { UserError, type ProviderSession, type SessionOutput } from '../provider
 import { quote, type AdbClient } from './adb.ts';
 import { Guard } from './guard.ts';
 import { BUTTONS, Keyboard } from './keys.ts';
-import { normalizeLink } from './links.ts';
+import { normalizeLink } from '../links.ts';
 import { LOGCAT_COMMAND, parseLogLine } from './logcat.ts';
 import { Scrcpy } from './scrcpy.ts';
 import { SlowProxy } from './slowProxy.ts';

@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { Capabilities, InstallJob, Installable, InstallRequest, Preset, Target, WaitingDevice } from '../../../shared/protocol.ts';
 import { UserError, type ProviderSession, type SessionOutput, type SessionProvider, type StartOptions } from '../provider.ts';
 import { AdbClient, type AdbDevice } from './adb.ts';
-import { installPackage } from './download.ts';
+import { installPackage } from '../packages.ts';
 import { TERMS, toolsPackage } from './packages.ts';
 import { AndroidSession } from './session.ts';
 import { ANDROID, VirtualPhones, type RunningPhone } from './virtualPhone.ts';
@@ -21,7 +21,7 @@ const ADB_PORT = 5037;
 
 const PHONE: Capabilities = {
   pointer: 'touch', keyboard: true, url: true, history: false, tabs: false, resize: false, rotate: true, console: true, network: false,
-  appInstall: true, buttons: true, location: false, connections: [],
+  appTypes: ['.apk'], buttons: ['back', 'home', 'recents', 'volumeDown', 'volumeUp', 'power'], location: false, connections: [],
 };
 const ALL_SPEEDS: Capabilities['connections'] = ['full', '4g', '3g', '2g', 'offline'];
 

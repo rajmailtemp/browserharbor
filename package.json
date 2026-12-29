@@ -38,6 +38,7 @@
     "start": "npm run --silent build && node src/server/main.ts",
     "build": "vite build --logLevel warn",
     "demo": "node demo/server.ts",
+    "share": "node src/server/share.ts",
     "test:setup": "node scripts/get-test-browsers.ts",
     "typecheck": "tsc -p . && tsc -p src/web",
     "lint": "eslint src tests demo scripts vite.config.ts",

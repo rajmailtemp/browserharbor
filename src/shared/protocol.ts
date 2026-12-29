@@ -34,7 +34,12 @@ export type AppAction = CommandOf<'app'>['action'];
 export type ConnectionSpeed = CommandOf<'connection'>['speed'];
 
 /** What the dashboard may send over the live connection. */
-export const ClientMessage = z.union([Command, z.object({ type: z.literal('ack'), seq: z.number().int().min(0) })]);
+export const ClientMessage = z.union([
+  Command,
+  z.object({ type: z.literal('ack'), seq: z.number().int().min(0) }),
+  /** Asks for a video frame that can be shown without earlier ones. */
+  z.object({ type: z.literal('restartVideo') }),
+]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
 export const CreateSession = z.object({
@@ -47,7 +52,7 @@ export const CreateSession = z.object({
 export type CreateSession = z.infer<typeof CreateSession>;
 
 export const InstallRequest = z.object({
-  engine: z.enum(['chromium', 'firefox', 'webkit', 'chrome', 'androidTools', 'virtualPhone']),
+  engine: z.enum(['chromium', 'firefox', 'webkit', 'chrome', 'androidTools', 'virtualPhone', 'iosTools']),
   version: z.string().regex(/^\d{2,4}(\.\d+){0,3}$/).optional(),
 });
 export type InstallRequest = z.infer<typeof InstallRequest>;
@@ -66,9 +71,10 @@ export interface Capabilities {
   rotate: boolean;
   console: boolean;
   network: boolean;
-  appInstall: boolean;
-  /** Has its own Back, Home, power and volume buttons. */
-  buttons: boolean;
+  /** File endings of the apps it can install, such as `.apk`. Empty when it cannot. */
+  appTypes: string[];
+  /** The device's own buttons, such as Home and volume. */
+  buttons: DeviceButton[];
   location: boolean;
   /** Connections that can be simulated. Empty when this is not possible. */
   connections: ConnectionSpeed[];
@@ -91,7 +97,9 @@ export interface Target {
   name: string;
   version: string;
   /** Key of an explanation in the dashboard text, for example that WebKit is not Safari. */
-  note?: 'webkit' | 'firefox' | 'pinned' | 'virtualPhone' | 'realPhone' | 'emulator';
+  note?: 'webkit' | 'firefox' | 'pinned' | 'virtualPhone' | 'realPhone' | 'emulator' | 'simulator';
+  /** Name of the linked computer that runs it. Missing for this computer. */
+  on?: string;
   /** True while a session uses it and it cannot be shared, as with a phone. */
   busy?: boolean;
   presets: Preset[];
@@ -100,7 +108,12 @@ export interface Target {
 }
 
 /** A phone that is connected but cannot be used yet. */
-export interface WaitingDevice { name: string; reason: 'unauthorized' | 'offline' }
+export interface WaitingDevice { name: string; reason: 'unauthorized' | 'offline' | 'noXcode' }
+
+/** Another computer whose browsers and devices can be used from here. */
+export interface Link { id: string; name: string; state: 'connecting' | 'online' | 'offline' }
+export interface LinksResponse { linkKey: string; links: Link[] }
+export const CreateLink = z.object({ code: z.string().min(1).max(4000) });
 
 /** Something free that can be downloaded: a browser, or what is needed for phones. */
 export interface Installable {

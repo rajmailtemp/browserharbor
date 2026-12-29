@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import type { SessionSummary, TargetsResponse } from '../src/shared/protocol.ts';
-import { LiveClient, TEST_ANDROID, TEST_BROWSERS } from './helpers.ts';
+import { LiveClient, TEST_ANDROID, TEST_BROWSERS, TEST_IOS } from './helpers.ts';
 
 /** Runs BrowserHarbor as its own program, the way a user starts it. It is stopped when the test ends, even if the test fails. */
 export async function startHubProcess(t: Pick<TestContext, 'after'>, settings: object = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'bh-process-'));
   writeFileSync(path.join(home, 'config.json'), JSON.stringify({ port: 0, ...settings }));
   let output = '';
-  const child: ChildProcess = fork('src/server/main.ts', { env: { ...process.env, BROWSERHARBOR_HOME: home, BROWSERHARBOR_BROWSERS_DIR: TEST_BROWSERS, BROWSERHARBOR_ANDROID_DIR: TEST_ANDROID }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+  const child: ChildProcess = fork('src/server/main.ts', { env: { ...process.env, BROWSERHARBOR_HOME: home, BROWSERHARBOR_BROWSERS_DIR: TEST_BROWSERS, BROWSERHARBOR_ANDROID_DIR: TEST_ANDROID, BROWSERHARBOR_IOS_DIR: TEST_IOS }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   child.stdout!.on('data', (chunk) => { output += chunk; });
   child.stderr!.on('data', (chunk) => { output += chunk; });
   const exited = new Promise<number | null>((resolve) => child.once('exit', resolve));

@@ -12,6 +12,8 @@ const LIVE_PATH = /^\/api\/sessions\/([\w-]{1,64})\/live$/;
 const FRAMES_IN_FLIGHT = 2;
 /** Video frames build on each other, so they cannot be skipped one by one. A viewer this far behind starts again from a key frame. */
 const VIDEO_IN_FLIGHT = 20;
+/** Caught up again. Not zero: a decoder keeps the last frames until more arrive, so both sides would wait for each other. */
+const VIDEO_CAUGHT_UP = 10;
 
 /** Accepts live connections: pictures and events go out, input comes in. */
 export class LiveConnections {
@@ -76,7 +78,7 @@ export class LiveConnections {
       write(frame);
     };
     /** Once a slow viewer has caught up, ask for a fresh start. */
-    const resume = () => { if (fellBehind && sent === shown) { fellBehind = false; this.#sessions.restartVideo(actor, id); } };
+    const resume = () => { if (fellBehind && sent - shown <= VIDEO_CAUGHT_UP) { fellBehind = false; this.#sessions.restartVideo(actor, id); } };
 
     let stopWatching: () => void;
     try {
@@ -104,6 +106,7 @@ export class LiveConnections {
         flush();
         return resume();
       }
+      if (message.type === 'restartVideo') return this.#sessions.restartVideo(actor, id);
       try {
         this.#sessions.command(actor, id, message);
       } catch {

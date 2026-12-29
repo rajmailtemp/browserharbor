@@ -115,6 +115,46 @@ test('a slow viewer skips pictures and then gets the newest one', async () => {
   await end(id);
 });
 
+test('a viewer that falls behind in a video waits for a key frame', async () => {
+  const { id } = await hub.create({ targetId });
+  const live = await hub.watch(id, { ack: false });
+  await live.sees('the first picture', () => live.lastFrame);
+  live.ack();
+  const session = phone.sessions.at(-1)!;
+  session.showVideo(1);
+  for (let i = 0; i < 60; i++) session.showVideo(2);
+  await until('the video to pause', () => live.frames > 10);
+  assert.equal((await hub.call('/api/sessions')).status, 200);
+  const paused = live.frames;
+  assert.ok(paused < 30, `${paused} frames were sent to a viewer that shows none`);
+  const restarts = session.videoRestarts;
+  // Decoders keep the last frames until more arrive, so waiting for all of them would freeze the picture for good.
+  live.ack(2);
+  await until('a request for a key frame', () => session.videoRestarts > restarts);
+  session.showVideo(2);
+  session.showVideo(1);
+  await until('the video to go on', () => live.frames === paused + 1);
+  assert.equal(live.lastFrame!.kind, 1, 'video can only go on at a key frame');
+  await end(id);
+});
+
+test('a message that arrives after its session ended does no harm', async () => {
+  const { id } = await hub.create({ targetId });
+  const live = await hub.watch(id, { ack: false });
+  await live.sees('the first picture', () => live.lastFrame);
+  live.ack();
+  const session = phone.sessions.at(-1)!;
+  session.showVideo(1);
+  for (let i = 0; i < 60; i++) session.showVideo(2);
+  await until('the video to pause', () => live.frames > 10);
+  let late = false;
+  live.socket.on('message', () => { if (live.ended && !late) { late = true; live.ack(); live.press('a'); } });
+  await end(id);
+  await until('the connection to close', () => live.socket.readyState === WebSocket.CLOSED);
+  assert.ok(late, 'the late messages were not sent');
+  assert.equal((await hub.call('/api/sessions')).status, 200);
+});
+
 test('an app can be installed where the provider supports it', async () => {
   const { id } = await hub.create({ targetId });
   const live = await hub.watch(id);

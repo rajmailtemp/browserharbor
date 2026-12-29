@@ -14,6 +14,7 @@ const Settings = z.strictObject({
   browserSandbox: z.boolean().default(true),
   androidDir: z.string().min(1).optional(),
   adbPath: z.string().min(1).optional(),
+  iosDir: z.string().min(1).optional(),
 });
 
 export type Config = Required<Omit<z.infer<typeof Settings>, 'adbPath'>> & { adbPath?: string | undefined; home: string; filesDir: string; databaseFile: string };
@@ -39,6 +40,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...parsed.data,
     browsersDir: path.resolve(env.BROWSERHARBOR_BROWSERS_DIR || parsed.data.browsersDir || path.join(home, 'browsers')),
     androidDir: path.resolve(env.BROWSERHARBOR_ANDROID_DIR || parsed.data.androidDir || path.join(home, 'android')),
+    iosDir: path.resolve(env.BROWSERHARBOR_IOS_DIR || parsed.data.iosDir || path.join(home, 'ios')),
     home, filesDir, databaseFile: path.join(home, 'browserharbor.db'),
   };
 }

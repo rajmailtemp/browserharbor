@@ -12,7 +12,7 @@ test('a phone session shows phone controls only, with no code written for it', a
     await expect(page.getByRole('radio', { name: 'Fake phone' })).toBeChecked();
     await expect(page.getByLabel('Page address')).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Add browsers' })).toBeHidden();
-    await page.getByRole('button', { name: 'Open browser' }).click();
+    await page.getByRole('button', { name: 'Open phone' }).click();
     await pictureShown(page);
     await page.screenshot({ path: info.outputPath('phone.png') });
 

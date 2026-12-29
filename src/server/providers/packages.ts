@@ -7,7 +7,9 @@ import { text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import yauzl, { type Entry, type ZipFile } from 'yauzl';
-import type { Package } from './packages.ts';
+
+/** A file with an exact address and checksum, written as "sha256:..." or "sha1:...". */
+export interface Package { url: string; size: number; hash: string }
 
 /** Downloads a package, checks it, and unpacks it. The folder only appears when everything is complete. */
 export async function installPackage(source: Package, folder: string, signal: AbortSignal, onBytes: (count: number) => void): Promise<void> {
@@ -16,11 +18,12 @@ export async function installPackage(source: Package, folder: string, signal: Ab
   try {
     const file = path.join(work, 'package.zip');
     const response = await fetch(source.url, { signal });
-    if (!response.ok || !response.body) throw new Error(`Google's server answered ${response.status}.`);
-    const hash = createHash('sha1');
+    if (!response.ok || !response.body) throw new Error(`The download server answered ${response.status}.`);
+    const [algorithm = '', expected] = source.hash.split(':');
+    const hash = createHash(algorithm);
     const count = new Transform({ transform(chunk: Buffer, _encoding, next) { hash.update(chunk); onBytes(chunk.length); next(null, chunk); } });
     await pipeline(Readable.fromWeb(response.body as never), count, createWriteStream(file), { signal });
-    if (hash.digest('hex') !== source.sha1) throw new Error('The downloaded file is damaged. Try again.');
+    if (hash.digest('hex') !== expected) throw new Error('The downloaded file is damaged. Try again.');
 
     const unpacked = path.join(work, 'files');
     const top = await unzip(file, unpacked, signal);
@@ -32,7 +35,7 @@ export async function installPackage(source: Package, folder: string, signal: Ab
 }
 
 /** Unpacks a zip file and returns the name of its single top folder. */
-async function unzip(file: string, folder: string, signal: AbortSignal): Promise<string> {
+export async function unzip(file: string, folder: string, signal: AbortSignal): Promise<string> {
   const zip = await promisify<string, yauzl.Options, ZipFile>(yauzl.open)(file, { lazyEntries: true });
   const open = promisify<Entry, Readable>(zip.openReadStream.bind(zip) as never);
   let top = '';

@@ -4,7 +4,7 @@ import jpeg from 'jpeg-js';
 import type { Capabilities, Command, Target } from '../src/shared/protocol.ts';
 import type { ProviderSession, SessionOutput, SessionProvider, StartOptions } from '../src/server/providers/provider.ts';
 
-const PHONE: Capabilities = { pointer: 'touch', keyboard: true, url: false, tabs: false, resize: false, rotate: true, console: false, network: false, appInstall: true, history: false, buttons: false, location: false, connections: [] };
+const PHONE: Capabilities = { pointer: 'touch', keyboard: true, url: false, tabs: false, resize: false, rotate: true, console: false, network: false, appTypes: ['.apk'], history: false, buttons: [], location: false, connections: [] };
 
 const picture = (width: number, height: number, shade: number) => jpeg.encode({ width, height, data: Buffer.alloc(width * height * 4, shade) }, 50).data;
 
@@ -14,11 +14,15 @@ export class FakePhoneSession implements ProviderSession {
   readonly commands: Command[] = [];
   readonly apps: { name: string; size: number }[] = [];
   closed = 0;
+  videoRestarts = 0;
   size = { width: 360, height: 640 };
   readonly output: SessionOutput;
   constructor(output: SessionOutput) { this.output = output; }
 
   show(shade = 90): void { this.output.frame({ kind: 0, data: picture(this.size.width, this.size.height, shade), ...this.size }); }
+  /** Sends one video frame. Its content does not matter to the server. */
+  showVideo(kind: 1 | 2): void { this.output.frame({ kind, data: Buffer.from([kind]), ...this.size }); }
+  restartVideo(): void { this.videoRestarts++; }
   command(command: Command): void {
     this.commands.push(command);
     if (command.type !== 'rotate') return;

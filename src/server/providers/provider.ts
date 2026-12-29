@@ -24,7 +24,7 @@ export interface ProviderSession {
   /** A PNG picture of what the session shows now. */
   screenshot(): Promise<Buffer>;
   openDownload(downloadId: string): Promise<Readable>;
-  /** Present only when `capabilities.appInstall` is true. */
+  /** Present only when `capabilities.appTypes` is not empty. */
   installApp?(fileName: string, content: Readable): Promise<void>;
   /** Stops everything the session started. Safe to call twice. */
   close(): Promise<void>;

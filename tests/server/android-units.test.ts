@@ -5,7 +5,7 @@ import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { parseDevices, quote, readExactly } from '../../src/server/providers/android/adb.ts';
 import { Keyboard } from '../../src/server/providers/android/keys.ts';
-import { normalizeLink } from '../../src/server/providers/android/links.ts';
+import { normalizeLink } from '../../src/server/providers/links.ts';
 import { parseLogLine } from '../../src/server/providers/android/logcat.ts';
 import { SlowProxy } from '../../src/server/providers/android/slowProxy.ts';
 import { codecOf } from '../../src/web/screen.ts';
