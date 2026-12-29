@@ -1,0 +1,54 @@
+▶ connected phone
+  ✔ the screen arrives as video that starts with a key frame (674.250026ms)
+  ✔ an app is installed, opens, and reacts to a tap (4864.368379ms)
+  ✔ no tap is lost on a screen that stands still (4396.902551ms)
+  ✔ typing works, also in other alphabets (3980.362102ms)
+  ✔ app links open, and links that could do harm are blocked (845.043806ms)
+  ✔ the screen turns, and touches still land in the right place (4569.383334ms)
+  ✔ screenshots have the full size of the phone (285.562151ms)
+  ✔ a page on this computer opens as localhost, and slow and missing networks are real (17020.149454ms)
+  ✔ a crash is reported with its reason (3080.675112ms)
+  ✔ apps of the phone itself cannot be touched, and a file that is not an app is refused (437.730314ms)
+  ✔ ending the session leaves nothing behind (1049.836581ms)
+  ✔ the settings of the phone are as they were, even after the server was killed (15364.557374ms)
+✔ connected phone (68093.833952ms)
+✔ no virtual phone keeps running after the server is killed (11668.639355ms)
+✔ no virtual phone keeps running after the server is stopped (13268.946859ms)
+Pixel 10: opened in 11435 ms, app installed in 4056 ms
+▶ models of the virtual phone
+  ✔ Pixel 10 has its own screen, and touches land in the right place (18518.065743ms)
+Pixel 10 Pro XL: opened in 12111 ms, app installed in 5458 ms
+  ✔ Pixel 10 Pro XL has its own screen, and touches land in the right place (21499.323084ms)
+Galaxy S24: opened in 12674 ms, app installed in 5152 ms
+  ✔ Galaxy S24 has its own screen, and touches land in the right place (21492.949802ms)
+Galaxy S24 Ultra: opened in 12541 ms, app installed in 5016 ms
+  ✔ Galaxy S24 Ultra has its own screen, and touches land in the right place (20027.255119ms)
+Small low-cost phone: opened in 12786 ms, app installed in 5163 ms
+  ✔ Small low-cost phone has its own screen, and touches land in the right place (19932.012774ms)
+Pixel Fold, open: opened in 12378 ms, app installed in 4270 ms
+  ✔ Pixel Fold, open has its own screen, and touches land in the right place (20510.263307ms)
+Pixel Tablet: opened in 12667 ms, app installed in 4765 ms
+  ✔ Pixel Tablet has its own screen, and touches land in the right place (21497.905406ms)
+  ✔ a model that does not exist is refused (4.313553ms)
+✔ models of the virtual phone (143568.266258ms)
+▶ virtual phone
+  ✔ the screen arrives as video that starts with a key frame (678.763377ms)
+  ✔ an app is installed, opens, and reacts to a tap (4751.519035ms)
+  ✔ no tap is lost on a screen that stands still (4332.164397ms)
+  ✔ typing works, also in other alphabets (4011.019324ms)
+  ✔ app links open, and links that could do harm are blocked (435.223069ms)
+  ✔ the screen turns, and touches still land in the right place (5587.733172ms)
+  ✔ screenshots have the full size of the phone (312.593454ms)
+  ✔ a page on this computer opens as localhost, and slow and missing networks are real (12305.800946ms)
+  ✔ a crash is reported with its reason (3314.561965ms)
+  ✔ apps of the phone itself cannot be touched, and a file that is not an app is refused (737.627268ms)
+  ✔ ending the session leaves nothing behind (2090.226548ms)
+✔ virtual phone (48818.967146ms)
+ℹ tests 33
+ℹ suites 3
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 286880.877702
