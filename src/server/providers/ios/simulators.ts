@@ -50,7 +50,7 @@ export class Simulators {
     let stopping: Promise<void> | undefined;
     const stop = () => stopping ??= new Promise<void>((resolve) => { guard.once('exit', () => resolve()); guard.stdin!.end(); });
     try {
-      await simctl(['bootstatus', udid, '-b'], BOOT_MS);
+      await boot(udid);
       return { udid, wda: await Wda.start(udid, ports), stop };
     } catch (error) {
       await stop();
@@ -75,7 +75,7 @@ export class Simulators {
       }
       const udid = (await simctl(['create', `${PREFIX} unfinished`, type, runtime])).trim();
       try {
-        await simctl(['bootstatus', udid, '-b'], BOOT_MS);
+        await boot(udid);
         await simctl(['install', udid, this.#wdaApp], BOOT_MS);
         await simctl(['shutdown', udid], BOOT_MS);
         await simctl(['rename', udid, name]);
@@ -108,6 +108,15 @@ export class Simulators {
     this.#sizes.set(identifier, size);
     return size;
   }
+}
+
+/** A busy Mac sometimes fails to start a simulator and manages it the second time. */
+async function boot(udid: string): Promise<void> {
+  const start = () => simctl(['bootstatus', udid, '-b'], BOOT_MS);
+  await start().catch(async () => {
+    await simctl(['shutdown', udid]).catch(() => undefined);
+    await start();
+  });
 }
 
 /** Plain iPhones first, newest first, then their larger and smaller versions, then iPads. */
