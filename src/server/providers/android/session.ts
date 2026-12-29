@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import type { Socket } from 'node:net';
 import { createInterface } from 'node:readline';
 import { PassThrough, Readable } from 'node:stream';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { Capabilities, Command, ConsoleEntry, InstalledApp, NoticeCode } from '../../../shared/protocol.ts';
 import { UserError, type ProviderSession, type SessionOutput } from '../provider.ts';
 import { quote, type AdbClient } from './adb.ts';
@@ -14,6 +16,8 @@ import { SlowProxy } from './slowProxy.ts';
 
 const WHEEL_STEP_PX = 100;
 const INSTALL_MS = 180_000;
+/** How long Android may take to tell its own parts about a new app. A virtual phone that has just started needs about 12 seconds. */
+const SETTLE_MS = { virtual: 20_000, real: 6000 };
 /** A busy app can write thousands of lines a second, which would drown the dashboard. */
 const LOG_LINES_PER_SECOND = 100;
 
@@ -175,10 +179,15 @@ export class AndroidSession implements ProviderSession {
     if (!/\.apk$/i.test(fileName)) throw new UserError(400, 'notAnApp', 'Choose an .apk file. App bundles (.aab, .apks, .xapk) cannot be installed yet.');
     const file = `/data/local/tmp/browserharbor-${randomUUID()}.apk`;
     this.#guard!.deleteAtEnd(file);
+    let news: Socket | undefined;
     try {
       await adb.push(serial, content, file);
       const packages = async () => new Set((await adb.text(serial, 'pm list packages')).split('\n').map((line) => line.trim().replace(/^package:/, '')));
       const before = await packages();
+      // Ends by itself when Android has told its own parts about the new app. It starts before the app is installed,
+      // because the clock of a phone that has just started is wrong and cannot be used to look back.
+      news = await adb.open(serial, "exec:logcat -T 1 -m 1 -e 'Received broadcast: android.intent.action.PACKAGE_ADDED'");
+      const known = once(news.on('error', () => undefined).resume(), 'close').catch(() => undefined);
       // Never replace an app that was on the phone before: its data could belong to the phone's owner.
       const install = (flags: string) => adb.shell(serial, `pm install ${flags} -t ${file} 2>&1`, INSTALL_MS).then((result) => result.stdout.toString().trim());
       let answer = await install(apiLevel >= 28 ? '-R' : '');
@@ -191,9 +200,14 @@ export class AndroidSession implements ProviderSession {
       this.#guard!.removeAtEnd(id);
       const details = await adb.text(serial, `dumpsys package ${quote(id)}`);
       this.#apps.set(id, { id, name: fileName, version: /versionName=(\S+)/.exec(details)?.[1] ?? '', uid: appNumber(/(?:userId|appId)=(\d+)/.exec(details)?.[1] ?? '') });
+      // Android tells its own parts about a new app a moment later, and then restarts the app if it is open already.
+      // Taps and text would be lost in that moment, so the app is opened after Android has written that it knows about it.
+      await Promise.race([known, delay(this.#o.disposable ? SETTLE_MS.virtual : SETTLE_MS.real, undefined, { ref: false })]);
+      await delay(500);
       this.#showApps();
       await this.#appAction('open', id);
     } finally {
+      news?.destroy();
       await adb.shell(serial, `rm -f ${file}`).catch(() => undefined);
     }
   }
