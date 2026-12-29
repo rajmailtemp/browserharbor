@@ -1,0 +1,6 @@
+
+> browserharbor@0.1.0 test:setup
+> node scripts/get-test-browsers.ts android
+
+Android 16 virtual phone done 
+Ready: Chrome 159.0.8154.58, Edge 159.0.4402.55

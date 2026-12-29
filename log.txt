@@ -1,0 +1,182 @@
+--- wait: none; phone started in 9970 ms
+install 2537 ms
+wait 17 ms
+open 4497 ms: 1798544699.709495529; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 4337; WaitTime: 4351; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544700.636   683  1293 I wm_create_activity: [0,22769595,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544701.082   683   721 I am_proc_start: [0,3792,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544702.953  3792  3792 I wm_on_create_called: [22769595,org.browserharbor.demo.MainActivity,performCreate,631]
+1798544676.160     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.171     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544676.184     0     0 I init    : Service 'idmap2d' (pid 2831) received signal 9
+         1798544676.185     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544700.644  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@10f9cc8 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544701.045   683   708 W Looper  : Slow dispatch took 857ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.om.OverlayManagerService$$Ex
+         1798544701.544   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:45:00.312 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
+         1798544701.708  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544715.921     0     0 I init    : starting service 'idmap2d'...
+         1798544715.951     0     0 I init    : ... started service 'idmap2d' has pid 4573
+         1798544715.956     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 683 (system_server)
+         1798544715.810  4573  4573 I idmap2d : Starting
+         1798544715.812  4573  4573 W idmap2d : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: idmap
+--- wait: system; phone started in 10115 ms
+install 2451 ms
+wait 13825 ms
+open 3254 ms: 1798544744.968391055; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 3086; WaitTime: 3093; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544745.129   683  2870 I wm_create_activity: [0,225980108,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544745.286   683   721 I am_proc_start: [0,4698,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544747.460  4698  4698 I wm_on_create_called: [225980108,org.browserharbor.demo.MainActivity,performCreate,310]
+1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544728.593  3489  3654 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=4e474d1b mResDir=null mSplitDirs=[] mOverlayDirs=[] mLibDirs=[/data/app/~~HB81cm9q
+         1798544731.509   683   708 W Looper  : Slow dispatch took 126ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.om.OverlayManagerService$$Ex
+         1798544745.252  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@bd8e147 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544746.442  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544746.484   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:45:45.089 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
+         1798544748.437     0     0 I init    : starting service 'idmap2d'...
+         1798544748.979     0     0 I init    : ... started service 'idmap2d' has pid 4777
+         1798544748.983     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 683 (system_server)
+         1798544758.842   683  1585 W OverlayManager: service 'idmap' died
+         1798544759.063     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4777) process group...
+         1798544759.074     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544759.087     0     0 I init    : Service 'idmap2d' (pid 4777) received signal 9
+         1798544759.091     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4777) process group...
+--- wait: one second; phone started in 9315 ms
+install 2060 ms
+wait 1057 ms
+open 4710 ms: 1798544775.952623384; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 4193; WaitTime: 4199; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544776.653   683   700 I wm_create_activity: [0,230771436,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544777.091   683   721 I am_proc_start: [0,3952,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544779.738  3952  3952 I wm_on_create_called: [230771436,org.browserharbor.demo.MainActivity,performCreate,395]
+1798544676.160     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.171     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544676.184     0     0 I init    : Service 'idmap2d' (pid 2831) received signal 9
+         1798544676.185     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544771.658  3466  3555 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=4e474d1b mResDir=null mSplitDirs=[] mOverlayDirs=[] mLibDirs=[/data/app/~~HB81cm9q
+         1798544776.760  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@914196b TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544777.984   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:46:16.565 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
+         1798544778.072  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544792.656     0     0 I init    : starting service 'idmap2d'...
+         1798544792.685     0     0 I init    : ... started service 'idmap2d' has pid 4730
+         1798544792.686     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 683 (system_server)
+         1798544792.543  4730  4730 I idmap2d : Starting
+         1798544792.544  4730  4730 W idmap2d : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: idmap
+--- wait: none; phone started in 7862 ms
+install 3477 ms
+wait 71 ms
+open 3674 ms: 1798544806.027961459; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 3208; WaitTime: 3343; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544806.275   683  1519 I wm_create_activity: [0,187310009,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544806.338   683   721 I am_proc_start: [0,3768,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544808.576  3768  3768 I wm_on_create_called: [187310009,org.browserharbor.demo.MainActivity,performCreate,149]
+1798544670.270  1186  1241 V WindowManagerShell: Transition requested (#4): android.os.BinderProxy@ab791e9 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effect
+         1798544670.939   683  3011 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.om.OverlayManagerService
+         1798544670.939   683  3011 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.om.OverlayManagerService took to complete: 0ms
+         1798544673.161   683   708 V WindowManager: Sent Transition (#4) createdAt=12-29 11:44:30.219 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effecti
+         1798544673.180  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544676.160     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.171     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544676.184     0     0 I init    : Service 'idmap2d' (pid 2831) received signal 9
+         1798544676.185     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544804.992  3467  3703 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=4e474d1b mResDir=null mSplitDirs=[] mOverlayDirs=[] mLibDirs=[/data/app/~~HB81cm9q
+         1798544806.282  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@13c7f83 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544807.079  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544807.086   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:46:46.259 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
+--- wait: system; phone started in 8589 ms
+install 3549 ms
+wait 15259 ms
+open 3103 ms: 1798544851.031385422; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 2873; WaitTime: 2884; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544851.128   683  2702 I wm_create_activity: [0,149284896,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544851.205   683   721 I am_proc_start: [0,4799,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544852.717  4799  4799 I wm_on_create_called: [149284896,org.browserharbor.demo.MainActivity,performCreate,572]
+1798544854.065     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544854.067     0     0 I init    : Service 'idmap2d' (pid 4390) received signal 9
+         1798544854.069     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4390) process group...
+         1798544854.330  4799  4799 I DemoHarbour: places 1080,2400 count=540,275 name=540,397 error=540,519 location=540,645 crash=540,771
+         1798544855.467     0     0 I init    : starting service 'idmap2d'...
+         1798544855.643     0     0 I init    : ... started service 'idmap2d' has pid 4886
+         1798544855.647     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 683 (system_server)
+         1798544855.453  4886  4886 I idmap2d : Starting
+         1798544855.453  4886  4886 W idmap2d : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: idmap
+         1798544865.692     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4886) process group...
+         1798544865.700     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544865.470   683  3001 W OverlayManager: service 'idmap' died
+         1798544865.703     0     0 I init    : Service 'idmap2d' (pid 4886) received signal 9
+         1798544865.706     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4886) process group...
+--- wait: one second; phone started in 8603 ms
+install 3326 ms
+wait 1098 ms
+open 4255 ms: 1798544882.709333287; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 4146; WaitTime: 4151; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544882.895   683  2061 I wm_create_activity: [0,262593881,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544883.498   683   721 I am_proc_start: [0,3977,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544885.468  3977  3977 I wm_on_create_called: [262593881,org.browserharbor.demo.MainActivity,performCreate,666]
+1798544670.939   683  3011 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.om.OverlayManagerService
+         1798544670.939   683  3011 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.om.OverlayManagerService took to complete: 0ms
+         1798544673.161   683   708 V WindowManager: Sent Transition (#4) createdAt=12-29 11:44:30.219 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=7 effecti
+         1798544673.180  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544676.160     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.171     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544676.184     0     0 I init    : Service 'idmap2d' (pid 2831) received signal 9
+         1798544676.185     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544877.893  3471  3544 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=4e474d1b mResDir=null mSplitDirs=[] mOverlayDirs=[] mLibDirs=[/data/app/~~HB81cm9q
+         1798544882.431   683   708 W Looper  : Slow dispatch took 262ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.om.OverlayManagerService$$Ex
+         1798544882.962  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@95eb49f TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544884.435   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:48:02.788 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
+         1798544884.473  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+--- wait: six seconds; phone started in 9257 ms
+install 3128 ms
+wait 6031 ms
+open 4194 ms: 1798544919.952580307; Starting: Intent { cmp=org.browserharbor.demo/.MainActivity }; Status: ok; LaunchState: COLD; Activity: org.browserharbor.demo/.MainActivity; TotalTime: 3744; WaitTime: 3895; Complete
+1798544644.732   683   683 I configuration_changed: 536894968
+         1798544647.492   683   683 I configuration_changed: 512
+         1798544647.795   683   683 I configuration_changed: 268468224
+         1798544651.961   683  1291 I configuration_changed: 3
+         1798544652.495   683   708 I configuration_changed: -2147483648
+         1798544920.457   683  2413 I wm_create_activity: [0,100728653,8,org.browserharbor.demo/.MainActivity,NULL,NULL,NULL,268435456]
+         1798544921.036   683   721 I am_proc_start: [0,4420,10216,org.browserharbor.demo,next-top-activity,{org.browserharbor.demo/org.browserharbor.demo.MainActivity}]
+         1798544923.187  4420  4420 I wm_on_create_called: [100728653,org.browserharbor.demo.MainActivity,performCreate,389]
+1798544673.180  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544676.160     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.171     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 683 (system_server)
+         1798544676.184     0     0 I init    : Service 'idmap2d' (pid 2831) received signal 9
+         1798544676.185     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 2831) process group...
+         1798544676.212   683  3002 W OverlayManager: service 'idmap' died
+         1798544910.540  3489  3567 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=4e474d1b mResDir=null mSplitDirs=[] mOverlayDirs=[] mLibDirs=[/data/app/~~HB81cm9q
+         1798544914.576   683   708 W Looper  : Slow dispatch took 231ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.om.OverlayManagerService$$Ex
+         1798544919.718     0     0 I init    : starting service 'idmap2d'...
+         1798544919.748     0     0 I init    : ... started service 'idmap2d' has pid 4316
+         1798544919.749     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 683 (system_server)
+         1798544920.523  1186  1241 V WindowManagerShell: Transition requested (#8): android.os.BinderProxy@f1b38c1 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effect
+         1798544921.631  1186  1241 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMB
+         1798544921.632   683   708 V WindowManager: Sent Transition (#8) createdAt=12-29 11:48:40.251 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 effecti
