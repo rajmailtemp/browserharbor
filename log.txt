@@ -1,0 +1,185 @@
+
+> browserharbor@0.1.0 test
+> npm run typecheck && npm run lint && npm run test:server && npm run test:e2e
+
+
+> browserharbor@0.1.0 typecheck
+> tsc -p . && tsc -p src/web
+
+
+> browserharbor@0.1.0 lint
+> eslint src tests demo scripts vite.config.ts
+
+
+> browserharbor@0.1.0 test:server
+> node --test --test-concurrency=4 "tests/server/*.test.ts"
+
+﹣ connected phone (1.389696ms) # the virtual phone is not prepared on this computer
+﹣ no virtual phone keeps running after the server is killed (1.09244ms) # the virtual phone is not prepared on this computer
+﹣ no virtual phone keeps running after the server is stopped (0.340123ms) # the virtual phone is not prepared on this computer
+﹣ models of the virtual phone (1.215301ms) # the virtual phone is not prepared on this computer
+✔ a message that arrives in pieces does not freeze the program (187.996004ms)
+✔ connected devices are understood, also ones that are not allowed yet (2.490871ms)
+✔ text cannot leave its quotes in a command on the phone (0.356294ms)
+✔ only web addresses and app links may be opened (2.473276ms)
+✔ log lines are understood in both forms of the app number (0.971414ms)
+✔ letters are typed, and become shortcuts together with Ctrl (1.277975ms)
+✔ the video says which decoder it needs (0.585808ms)
+✔ the slow connection is slow, and does not open private services of this computer (1996.421821ms)
+﹣ virtual phone (1.493889ms) # the virtual phone is not prepared on this computer
+✔ closing sessions normally leaves no browser behind (92498.065735ms)
+✔ the idle timeout leaves no browser behind (85315.452153ms)
+✔ stopping the server leaves no browser behind (49513.571105ms)
+✔ killing the server without warning leaves no browser behind (32472.56398ms)
+✔ a browser crash ends only its own session and frees the place (120860.965704ms)
+✔ a crashed page is reported and can be reloaded (22625.089211ms)
+✔ the access token and typed text never reach the log (14366.765521ms)
+✔ contract: the target is listed with its abilities and sizes (270.807106ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (810.925119ms)
+✔ contract: ending twice at the same moment is safe (478.536484ms)
+✔ requests need the right token (446.840797ms)
+✔ requests from other websites and host names are refused (267.861725ms)
+✔ live connections need the right token and origin (477.101771ms)
+✔ the server cannot be reached from other computers (7.870392ms)
+✔ wrong messages close the connection and never reach the provider (440.54864ms)
+✔ the session limit also holds for requests that arrive together (545.36199ms)
+✔ a slow viewer skips pictures and then gets the newest one (13648.451662ms)
+✔ a viewer that falls behind in a video waits for a key frame (383.771559ms)
+✔ a message that arrives after its session ended does no harm (217.747081ms)
+✔ an app can be installed where the provider supports it (589.557711ms)
+✔ a downloaded file keeps a hostile name as text only (367.790609ms)
+✔ records belong to a workspace (3.917405ms)
+✔ unused sessions close, and use keeps them open (3905.761488ms)
+✔ stopping the server closes sessions, including one that is still starting (1028.261298ms)
+✔ pictures are cut out of the stream wherever the network splits it (353.361831ms)
+✔ the size of a picture is read from its data (84.160912ms)
+✔ taps, long presses and drags keep their time and path (1.70573ms)
+✔ the wheel becomes a swipe that stays on the screen (0.421493ms)
+✔ keys that an iPhone does not have type nothing (0.284953ms)
+✔ the log shows the app’s own messages and leaves out Apple’s (2.307757ms)
+✔ crash reports give the reason and the place (1.194867ms)
+✔ the newest plain iPhone comes first (0.734542ms)
+﹣ iPhone simulator (1.54676ms) # Run "npm run test:setup -- ios" first
+✔ contract: the target is listed with its abilities and sizes (3112.933808ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (34164.429531ms)
+✔ contract: ending twice at the same moment is safe (25393.167535ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (14073.594067ms)
+✔ drop-down lists open in the dashboard and can be chosen (9975.04741ms)
+✔ popups are opened as tabs (7635.194503ms)
+✔ page dialogs wait for an answer (12628.294592ms)
+✖ failed requests and downloads are reported (21089.586447ms)
+✖ a link that starts a download works (23713.487461ms)
+✔ scrolling, history, resizing and new tabs work (11169.18078ms)
+✔ files on this computer cannot be opened (7024.450324ms)
+✔ a page that cannot be opened is explained, and the session still works (15145.470994ms)
+✔ every new session shows its picture (50333.815395ms)
+✔ a simulated phone can be tapped, swiped and rotated (14832.267665ms)
+✔ contract: the target is listed with its abilities and sizes (14611.122841ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (17988.354092ms)
+✔ contract: ending twice at the same moment is safe (9763.52486ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (10432.352849ms)
+✔ drop-down lists open in the dashboard and can be chosen (8151.098186ms)
+✔ popups are opened as tabs (6919.568026ms)
+✔ page dialogs wait for an answer (10226.294387ms)
+✖ failed requests and downloads are reported (21594.539611ms)
+✖ a link that starts a download works (23775.094404ms)
+✔ scrolling, history, resizing and new tabs work (9151.615046ms)
+✔ files on this computer cannot be opened (6301.267992ms)
+✔ a page that cannot be opened is explained, and the session still works (6924.521284ms)
+✔ every new session shows its picture (50654.639443ms)
+✔ contract: the target is listed with its abilities and sizes (4028.025436ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (10140.90987ms)
+✔ contract: ending twice at the same moment is safe (8235.435975ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (10255.624235ms)
+✔ drop-down lists open in the dashboard and can be chosen (17119.282234ms)
+✔ popups are opened as tabs (8855.771711ms)
+✔ page dialogs wait for an answer (11163.473921ms)
+✔ failed requests and downloads are reported (14698.963001ms)
+✔ a link that starts a download works (8866.671903ms)
+✔ scrolling, history, resizing and new tabs work (7747.827125ms)
+✔ files on this computer cannot be opened (6539.515287ms)
+✔ a page that cannot be opened is explained, and the session still works (8943.304967ms)
+✔ every new session shows its picture (56941.795299ms)
+✔ contract: the target is listed with its abilities and sizes (2261.418491ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (20642.383875ms)
+✔ contract: ending twice at the same moment is safe (22860.855873ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (40622.199714ms)
+✔ drop-down lists open in the dashboard and can be chosen (9577.855442ms)
+✔ popups are opened as tabs (6658.712143ms)
+✔ page dialogs wait for an answer (7368.880761ms)
+✔ failed requests and downloads are reported (7248.517592ms)
+✔ a link that starts a download works (9194.848195ms)
+✔ scrolling, history, resizing and new tabs work (8033.397037ms)
+✔ files on this computer cannot be opened (6711.900127ms)
+✔ a page that cannot be opened is explained, and the session still works (5917.793914ms)
+✔ every new session shows its picture (48181.871318ms)
+✔ contract: the target is listed with its abilities and sizes (3086.54345ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (3694.812175ms)
+✔ contract: ending twice at the same moment is safe (3512.632715ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (5271.220954ms)
+✔ drop-down lists open in the dashboard and can be chosen (4944.561885ms)
+✔ popups are opened as tabs (4180.52766ms)
+✔ page dialogs wait for an answer (3978.179576ms)
+✔ failed requests and downloads are reported (4536.335299ms)
+✔ a link that starts a download works (2989.180534ms)
+✔ scrolling, history, resizing and new tabs work (5515.699799ms)
+✔ files on this computer cannot be opened (4644.000746ms)
+✔ a page that cannot be opened is explained, and the session still works (4588.587965ms)
+✔ every new session shows its picture (25339.291223ms)
+✔ a simulated phone can be tapped, swiped and rotated (4990.896911ms)
+✔ contract: the target is listed with its abilities and sizes (565.405846ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (1332.746963ms)
+✔ contract: ending twice at the same moment is safe (788.699105ms)
+✔ a linked phone says where it is (22.45364ms)
+✔ touches, turning and apps reach the other computer (2401.819221ms)
+✔ video goes through a link too, and a new viewer gets a key frame (258.307095ms)
+✔ when the other computer stops, its sessions end and its phones disappear (5092.680659ms)
+✔ a link code works only for the hub it was made for, and only if nothing was changed (18.379977ms)
+✔ a link that cannot be reached is refused, and links are remembered (10.235392ms)
+✔ addresses are completed the way people type them (4.229337ms)
+✔ addresses that could read this computer are refused (1.879635ms)
+✔ input runs in order, newest move wins, and a stuck step does not block for ever (72.312861ms)
+✔ history replaces entries with the same number and stays limited (6.482386ms)
+✔ wrong settings stop the start with a clear message (15.851766ms)
+ℹ tests 123
+ℹ suites 4
+ℹ pass 117
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 450975.717173
+
+✖ failing tests:
+
+test at tests/localSuite.ts:98:3
+✖ failed requests and downloads are reported (21089.586447ms)
+  Error: Timed out waiting for: the download; tabs: [{"id":"c3911445-47ed-4c29-9644-46d28289a33b","title":"Demo harbour","url":"http://127.0.0.1:49328/?focus=fail","crashed":false,"loading":false,"active":true}]; downloads: [{"id":"0d5d440d-d392-43bb-a542-68fdf74820bc","name":"cargo.txt","state":"running"}]; notices: []
+      at until (file:///Users/runner/work/browserharbor/browserharbor/tests/helpers.ts:26:38)
+      at async TestContext.<anonymous> (file:///Users/runner/work/browserharbor/browserharbor/tests/localSuite.ts:103:18)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests/localSuite.ts:110:3
+✖ a link that starts a download works (23713.487461ms)
+  Error: Timed out waiting for: the download from the link; tabs: [{"id":"61031418-58ca-486d-a678-8b1b8b48a15a","title":"","url":"http://127.0.0.1:49328/?focus=download","crashed":false,"loading":false,"active":true}]; downloads: [{"id":"cad2f68f-7754-4407-b6f4-38c5a1ef3b9b","name":"cargo.txt","state":"running"}]; notices: []
+      at until (file:///Users/runner/work/browserharbor/browserharbor/tests/helpers.ts:26:38)
+      at async TestContext.<anonymous> (file:///Users/runner/work/browserharbor/browserharbor/tests/localSuite.ts:113:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests/localSuite.ts:98:3
+✖ failed requests and downloads are reported (21594.539611ms)
+  Error: Timed out waiting for: the download; tabs: [{"id":"e3f0e3e0-9d70-48c2-9903-b0ed9c373469","title":"Demo harbour","url":"http://127.0.0.1:49349/?focus=fail","crashed":false,"loading":false,"active":true}]; downloads: [{"id":"0103b576-d0bf-4226-a4a9-3483a2dc5ad0","name":"cargo.txt","state":"running"}]; notices: []
+      at until (file:///Users/runner/work/browserharbor/browserharbor/tests/helpers.ts:26:38)
+      at async TestContext.<anonymous> (file:///Users/runner/work/browserharbor/browserharbor/tests/localSuite.ts:103:18)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at tests/localSuite.ts:110:3
+✖ a link that starts a download works (23775.094404ms)
+  Error: Timed out waiting for: the download from the link; tabs: [{"id":"289e8312-f046-4ea0-89ad-2144866f363e","title":"","url":"http://127.0.0.1:49349/?focus=download","crashed":false,"loading":false,"active":true}]; downloads: [{"id":"ced815c3-e228-4802-99b7-984372b67f1f","name":"cargo.txt","state":"running"}]; notices: []
+      at until (file:///Users/runner/work/browserharbor/browserharbor/tests/helpers.ts:26:38)
+      at async TestContext.<anonymous> (file:///Users/runner/work/browserharbor/browserharbor/tests/localSuite.ts:113:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)

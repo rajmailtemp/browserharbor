@@ -1,0 +1,24 @@
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/playwright-artifacts-7jHj6s:
+total 0
+drwx------    2 runner  staff    64 Dec 29 12:16 .
+drwx------@ 176 runner  staff  5632 Dec 29 12:20 ..
+
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/playwright-artifacts-7siEiX:
+total 0
+drwx------    2 runner  staff    64 Dec 29 12:20 .
+drwx------@ 176 runner  staff  5632 Dec 29 12:20 ..
+
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/playwright-artifacts-FkXWKP:
+total 0
+drwx------    2 runner  staff    64 Dec 29 12:16 .
+drwx------@ 176 runner  staff  5632 Dec 29 12:20 ..
+
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/playwright-artifacts-WPhumZ:
+total 0
+drwx------    2 runner  staff    64 Dec 29 12:16 .
+drwx------@ 176 runner  staff  5632 Dec 29 12:20 ..
+
+/var/folders/sc/k_jj0cw97xl3c58x9snpn7480000gn/T/playwright-artifacts-ZjdYLU:
+total 0
+drwx------    2 runner  staff    64 Dec 29 12:16 .
+drwx------@ 176 runner  staff  5632 Dec 29 12:20 ..
