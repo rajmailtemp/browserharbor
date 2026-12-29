@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { startHubProcess } from '../hubProcess.ts';
-import { availableEngines, gone, started } from '../leftovers.ts';
+import { availableEngines, gone, started, withoutHelper } from '../leftovers.ts';
 
 test('closing sessions normally leaves no browser behind', async (t) => {
   const hub = await startHubProcess(t);
@@ -9,7 +9,7 @@ test('closing sessions normally leaves no browser behind', async (t) => {
   const running = await started(hub.child.pid!);
   assert.ok(running.length >= sessions.length && sessions.length >= 2, `found ${running.length} processes`);
   await Promise.all(sessions.map((session) => hub.end(session.id)));
-  await gone('browsers to disappear after a normal close', running);
+  await gone('browsers to disappear after a normal close', withoutHelper(running));
 });
 
 test('the idle timeout leaves no browser behind', async (t) => {
@@ -22,7 +22,7 @@ test('the idle timeout leaves no browser behind', async (t) => {
   const running = await started(hub.child.pid!);
   assert.ok(running.length >= sessions.length);
   await live.sees('the idle close', () => live.ended === 'idle', minutes * 60_000 + 11_000);
-  await gone('browsers to disappear after the idle timeout', running);
+  await gone('browsers to disappear after the idle timeout', withoutHelper(running));
 });
 
 test('stopping the server leaves no browser behind', async (t) => {
