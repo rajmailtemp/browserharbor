@@ -127,10 +127,11 @@ test('without the token nothing is shown, and a stopped server is explained', as
   await page.getByLabel('Or paste the token here').fill(hub.token);
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(page.getByRole('heading', { name: 'Test on a real browser or phone' })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 360, height: 780 });
   await expect(page.getByRole('radio').first()).toBeVisible();
   await page.screenshot({ path: info.outputPath('phone-width.png'), fullPage: true });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const tooWide = await page.locator('main *').evaluateAll((items) => items.filter((item) => item.getBoundingClientRect().right > 360).map((item) => `${item.tagName} ${item.textContent!.slice(0, 40)}`));
+  expect(tooWide).toEqual([]);
   hub.child.send('stop');
   await expect(page.getByRole('heading', { name: 'BrowserHarbor is not answering' })).toBeVisible();
 });

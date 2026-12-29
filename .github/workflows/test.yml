@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -67,11 +67,14 @@ jobs:
         with:
           name: results-android
 
-
-  # Real iPhone simulators, on one of GitHub's Macs.
+  # Real iPhone simulators, on GitHub's Macs: Apple and Intel ones. The queue for one kind can be much longer.
   ios:
-    runs-on: macos-26
-    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     env:
       BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
     steps:
@@ -88,4 +91,4 @@ jobs:
       - uses: ./.github/actions/publish
         if: always() && github.event_name == 'push'
         with:
-          name: results-ios
+          name: results-ios-${{ matrix.os }}

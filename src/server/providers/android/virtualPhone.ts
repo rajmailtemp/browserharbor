@@ -104,6 +104,8 @@ export class VirtualPhones {
     const folder = path.join(this.#avds, `${NAME}.avd`);
     await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     await mkdir(folder, { recursive: true });
+    // The emulator accepts an SDK folder only if these two exist, even when they are empty.
+    for (const part of ['platforms', 'platform-tools']) await mkdir(path.join(this.#sdk, part), { recursive: true });
     await writeFile(path.join(this.#avds, `${NAME}.ini`), `avd.ini.encoding=UTF-8\npath=${folder}\ntarget=android-${ANDROID.api}\n`);
     const settings = {
       AvdId: NAME, 'avd.ini.displayname': 'BrowserHarbor phone', 'avd.ini.encoding': 'UTF-8', target: `android-${ANDROID.api}`,
