@@ -64,7 +64,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: mkdir -p results && npm run test:setup -- android 2>&1 | tee results/setup.txt
-      - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts 2>&1 | tee results/log.txt
+      - run: node --test --test-concurrency=1 tests/server/android-virtual.test.ts tests/server/android-connected.test.ts tests/server/android-crash.test.ts tests/server/android-models.test.ts 2>&1 | tee results/log.txt
       - run: cp test-results/android/*.png results/ || true
         if: always()
       - uses: ./.github/actions/publish
