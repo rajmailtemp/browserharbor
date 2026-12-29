@@ -107,6 +107,13 @@ export function localSuite(wantedId: string): void {
     await end();
   });
 
+  test('a link that starts a download works', async () => {
+    const { live, end } = await open('/?focus=download');
+    live.press('Enter');
+    await live.sees('the download from the link', () => live.state.downloads.some((item) => item.fileId && item.name === 'cargo.txt'));
+    await end();
+  });
+
   test('scrolling, history, resizing and new tabs work', async () => {
     const { live, end } = await open();
     live.send({ type: 'navigate', url: `${demo.url}/long` });

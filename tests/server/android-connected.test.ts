@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { AdbClient } from '../../src/server/providers/android/adb.ts';
+import { AndroidProvider } from '../../src/server/providers/android/index.ts';
 import { VirtualPhones, type RunningPhone } from '../../src/server/providers/android/virtualPhone.ts';
 import { androidSuite, APP, installDemo, logs, SKIP } from '../androidSuite.ts';
 import { TEST_ANDROID, until } from '../helpers.ts';
@@ -13,6 +14,8 @@ import { startHubProcess } from '../hubProcess.ts';
 
 const adb = new AdbClient(Number(process.env.ANDROID_ADB_SERVER_PORT) || 5037);
 const phones = new VirtualPhones(TEST_ANDROID, adb);
+/** Starts adb if it is not running, as it would be on a computer with a connected phone. */
+const owner = new AndroidProvider({ androidDir: TEST_ANDROID });
 let phone: RunningPhone | undefined;
 let serial = process.env.BROWSERHARBOR_TEST_PHONE ?? '';
 
@@ -20,13 +23,17 @@ const settings = () => adb.text(serial, 'settings get system accelerometer_rotat
 
 void describe('connected phone', { skip: serial ? false : SKIP }, () => {
   before(async () => {
+    await owner.targets();
     if (serial) return;
     phone = await phones.start();
     serial = phone.serial;
     // Settings that the owner of the phone chose, and that must be there again afterwards.
     await adb.text(serial, 'settings put system accelerometer_rotation 0; settings put system user_rotation 0; settings put global http_proxy 10.9.8.7:3128');
   });
-  after(() => phone?.stop());
+  after(async () => {
+    await phone?.stop();
+    await owner.close();
+  });
 
   androidSuite((id) => id === `android:${serial}`);
 
