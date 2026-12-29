@@ -120,8 +120,8 @@ progress { accent-color: var(--water); }
 .past { display: grid; gap: 1rem; }
 .past li { display: flex; gap: .75rem; align-items: baseline; }
 .links { border-top: 1px solid var(--rope); padding-top: 1.5rem; }
-.links ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .75rem; }
-.links li { overflow-wrap: anywhere; }
+.sheet ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .75rem; }
+.sheet ol li { overflow-wrap: anywhere; }
 .links li.row { align-items: center; }
 
 /* Session screen: the picture first. What you do with it is on the water below. */

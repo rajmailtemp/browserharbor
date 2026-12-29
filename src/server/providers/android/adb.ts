@@ -28,6 +28,10 @@ export class AdbClient {
     return parseDevices(await this.#ask('host:devices-l'));
   }
 
+  /** Makes a phone in the network trust this computer. The phone shows the address and the code. */
+  pair(address: string, code: string): Promise<string> { return this.#ask(`host:pair:${code}:${address}`); }
+  connect(address: string): Promise<string> { return this.#ask(`host:connect:${address}`); }
+
   /** Opens a service on a device, for example `localabstract:name` or `exec:command`. */
   async open(serial: string, service: string): Promise<Socket> {
     const socket = await this.#dial();

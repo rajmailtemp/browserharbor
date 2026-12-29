@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { Capabilities, InstallJob, Installable, InstallRequest, Preset, Target, WaitingDevice } from '../../../shared/protocol.ts';
+import { setTimeout as wait } from 'node:timers/promises';
+import type { Capabilities, ConnectedPhone, ConnectPhone, InstallJob, Installable, InstallRequest, Preset, Target, WaitingDevice } from '../../../shared/protocol.ts';
 import { UserError, type ProviderSession, type SessionOutput, type SessionProvider, type StartOptions } from '../provider.ts';
 import { AdbClient, type AdbDevice } from './adb.ts';
 import { MODELS, presetOf } from './models.ts';
@@ -26,6 +27,9 @@ const PHONE: Capabilities = {
 const ALL_SPEEDS: Capabilities['connections'] = ['full', '4g', '3g', '2g', 'offline'];
 
 interface Device { serial: string; name: string; release: string; api: number; screen: Preset }
+
+/** How long a phone may take to connect by itself after it was paired. */
+const PAIRED_MS = 6000;
 
 export interface AndroidProviderOptions { androidDir: string; adbPath?: string | undefined }
 
@@ -72,6 +76,25 @@ export class AndroidProvider implements SessionProvider {
     return (await this.#devices()).filter((device) => device.state !== 'device' && !isEmulator(device.serial)).map((device) => ({
       name: device.model || device.serial, reason: device.state === 'unauthorized' || device.state === 'authorizing' ? 'unauthorized' : 'offline',
     }));
+  }
+
+  async connectPhone({ address, code }: ConnectPhone): Promise<ConnectedPhone> {
+    if (!this.#findAdb()) throw new UserError(503, 'adbMissing', 'First download "Support for Android phones" above.');
+    if (!(await this.#ready())) throw new UserError(503, 'adbMissing', 'adb, the Android connection service, is not running.');
+    const others = new Set((await this.#devices()).map((device) => device.serial));
+    if (!code) {
+      const answer = await this.#adb.connect(address).catch((error: Error) => error.message);
+      if (!/^(already )?connected to/i.test(answer)) throw new UserError(502, 'notConnected', 'The phone did not answer. Check that it is in the same Wi-Fi, that Wireless debugging is on, and that the address is the one it shows now.');
+      return { state: 'connected' };
+    }
+    const answer = await this.#adb.pair(address, code).catch((error: Error) => error.message);
+    if (!/^successfully paired/i.test(answer)) throw new UserError(502, 'notPaired', 'The phone did not accept the code. It changes every time, so open "Pair device with pairing code" again and type both numbers it shows now.');
+    // Most networks let the phone announce itself, and it is then connected without another step.
+    for (const deadline = Date.now() + PAIRED_MS; Date.now() < deadline;) {
+      if ((await this.#devices()).some((device) => device.state === 'device' && !others.has(device.serial))) return { state: 'connected' };
+      await wait(500);
+    }
+    return { state: 'paired' };
   }
 
   installable(): Installable[] {

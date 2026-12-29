@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Readable } from 'node:stream';
 import fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { z, type ZodType } from 'zod';
-import { CreateLink, CreateSession, InstallRequest, type LinksResponse, type SessionsResponse, type TargetsResponse } from '../shared/protocol.ts';
+import { ConnectPhone, CreateLink, CreateSession, InstallRequest, type ConnectedPhone, type LinksResponse, type SessionsResponse, type TargetsResponse } from '../shared/protocol.ts';
 import { isLocalHost, isOwnOrigin, type Auth } from './auth.ts';
 import { LiveConnections } from './live.ts';
 import { UserError, type SessionProvider } from './providers/provider.ts';
@@ -61,6 +61,13 @@ export function createApp({ auth, sessions, providers, maxSessions, webDir }: Ap
     const provider = providers.find((item) => item.installable?.().some((option) => option.engine === wanted.engine));
     if (!provider) throw new UserError(400, 'notSupported', 'This is not available for download, or it is already here.');
     return reply.code(202).send(provider.install!(wanted));
+  });
+
+  app.post('/api/phones', async (request): Promise<ConnectedPhone> => {
+    const phone = body(request, ConnectPhone);
+    const provider = providers.find((item) => item.connectPhone);
+    if (!provider) throw new UserError(400, 'notSupported', 'Phones cannot be connected here.');
+    return provider.connectPhone!(phone);
   });
 
   const remote = providers.find((provider) => provider instanceof RemoteProvider);

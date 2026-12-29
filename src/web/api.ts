@@ -1,4 +1,4 @@
-import type { CreateSession, InstallRequest, LinksResponse, SessionsResponse, SessionSummary, TargetsResponse } from '../shared/protocol.ts';
+import type { ConnectedPhone, ConnectPhone, CreateSession, InstallRequest, LinksResponse, SessionsResponse, SessionSummary, TargetsResponse } from '../shared/protocol.ts';
 
 const TOKEN_KEY = 'browserharbor.token';
 
@@ -47,6 +47,7 @@ export const api = {
   create: async (request: CreateSession) => (await call('/api/sessions', json('POST', request))).json() as Promise<SessionSummary>,
   end: async (id: string) => void (await call(`/api/sessions/${id}`, { method: 'DELETE' })),
   install: async (request: InstallRequest) => void (await call('/api/installs', json('POST', request))),
+  connectPhone: async (phone: ConnectPhone) => (await call('/api/phones', json('POST', phone))).json() as Promise<ConnectedPhone>,
   links: async () => (await call('/api/links')).json() as Promise<LinksResponse>,
   link: async (code: string) => void (await call('/api/links', json('POST', { code }))),
   unlink: async (id: string) => void (await call(`/api/links/${id}`, { method: 'DELETE' })),

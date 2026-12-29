@@ -117,6 +117,15 @@ export interface Link { id: string; name: string; state: 'connecting' | 'online'
 export interface LinksResponse { linkKey: string; links: Link[] }
 export const CreateLink = z.object({ code: z.string().min(1).max(4000) });
 
+/** A real phone in the same Wi-Fi. The phone shows its address, and a code the first time. */
+export const ConnectPhone = z.object({
+  address: z.string().trim().regex(/^(\d{1,3}(\.\d{1,3}){3}|\[[\da-fA-F:]+\]):\d{2,5}$/),
+  code: z.string().trim().regex(/^\d{6}$/).optional(),
+});
+export type ConnectPhone = z.infer<typeof ConnectPhone>;
+/** `paired` means that the phone knows this computer now, but still has to be connected. */
+export interface ConnectedPhone { state: 'connected' | 'paired' }
+
 /** Something free that can be downloaded: a browser, or what is needed for phones. */
 export interface Installable {
   engine: InstallRequest['engine'];

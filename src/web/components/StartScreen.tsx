@@ -78,7 +78,7 @@ export function StartScreen({ onOpen, onLocked }: Props) {
           ? <Quay data={targets} full={running.length >= sessions.maxSessions} onOpen={onOpen} onOpening={setOpening} onAdd={() => setSheet('add')} refresh={refresh} />
           : <p role="status" className="sentence">{t.loading}</p>}
       </main>
-      {sheet === 'add' && targets && <Sheet title={t.start.more} onClose={() => setSheet(null)}><AddBrowsers data={targets} refresh={refresh} /><Links onChange={refresh} /></Sheet>}
+      {sheet === 'add' && targets && <Sheet title={t.start.more} onClose={() => setSheet(null)}><OwnPhone refresh={refresh} /><AddBrowsers data={targets} refresh={refresh} /><Links onChange={refresh} /></Sheet>}
       {sheet === 'past' && <Sheet title={t.berths.past} onClose={() => setSheet(null)}><Past sessions={past} /></Sheet>}
     </>
   );
@@ -210,6 +210,45 @@ function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Connects a real phone in the same Wi-Fi. */
+function OwnPhone({ refresh }: { refresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const read = (name: string) => String(new FormData(form).get(name)).trim();
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { state } = await api.connectPhone({ address: read('address'), ...(read('code') ? { code: read('code') } : {}) });
+      setMessage({ text: t.ownPhone[state] });
+      form.reset();
+      await refresh();
+    } catch (error) {
+      setMessage({ text: (error as Error).message, bad: true });
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="own-phone">
+      <h3>{t.ownPhone.title}</h3>
+      <p className="quiet">{t.ownPhone.intro}</p>
+      <ol>
+        <li>{t.ownPhone.step1}</li>
+        <li>{t.ownPhone.step2}
+          <form className="row" onSubmit={(event) => void submit(event)}>
+            <label className="field">{t.ownPhone.address}<input name="address" placeholder="192.168.1.5:37123" pattern="[\d.]+:\d{2,5}" required autoComplete="off" /></label>
+            <label className="field short">{t.ownPhone.code}<input name="code" placeholder="123456" pattern="\d{6}" inputMode="numeric" autoComplete="off" /></label>
+            <button className="primary" disabled={busy}>{busy ? t.ownPhone.connecting : t.ownPhone.connect}</button>
+          </form>
+        </li>
+      </ol>
+      {message && <p className={message.bad ? 'error' : undefined} role={message.bad ? 'alert' : 'status'}>{message.text}</p>}
+    </section>
   );
 }
 

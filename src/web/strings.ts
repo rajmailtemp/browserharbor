@@ -72,6 +72,17 @@ export const t = {
     simulator: 'Apple’s own simulator with real Safari. Every session starts clean, and everything is erased when it ends.',
   } satisfies Record<NonNullable<Target['note']>, string>,
 
+  ownPhone: {
+    title: 'Use your own Android phone',
+    intro: 'This gives you a real phone: real speed, real camera, and the maker’s own Android. With a cable, turn on USB debugging and plug it in. Without a cable (Android 11 or newer):',
+    step1: 'On the phone, open Settings, Developer options, Wireless debugging, and turn it on. No Developer options? Open About phone and tap Build number seven times.',
+    step2: 'Tap “Pair device with pairing code”, and type here what the phone shows.',
+    address: 'IP address and port', code: 'Pairing code',
+    connect: 'Connect phone', connecting: 'Connecting…',
+    connected: 'Your phone is connected. You find it under “an Android phone”.',
+    paired: 'The phone accepted this computer. Now type the address from the main Wireless debugging screen, leave the code empty, and connect once more.',
+  },
+
   links: {
     title: 'Use another computer',
     intro: 'Browsers and phones of another computer can be used from here. iPhone simulators need a Mac, because Apple allows them on Macs only.',

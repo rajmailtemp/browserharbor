@@ -1,5 +1,5 @@
 import type { Readable } from 'node:stream';
-import type { Capabilities, Command, FrameKind, Installable, InstallJob, InstallRequest, SessionEvent, Target, WaitingDevice } from '../../shared/protocol.ts';
+import type { Capabilities, Command, ConnectedPhone, ConnectPhone, FrameKind, Installable, InstallJob, InstallRequest, SessionEvent, Target, WaitingDevice } from '../../shared/protocol.ts';
 
 export interface Frame { data: Buffer; width: number; height: number; kind: FrameKind }
 
@@ -36,6 +36,8 @@ export interface SessionProvider {
   targets(): Promise<Target[]>;
   /** Devices that need something from the tester first. */
   waiting?(): Promise<WaitingDevice[]>;
+  /** Connects a real phone through the network. */
+  connectPhone?(phone: ConnectPhone): Promise<ConnectedPhone>;
   start(options: StartOptions, output: SessionOutput): Promise<ProviderSession>;
   installable?(): Installable[];
   install?(request: InstallRequest): InstallJob;
