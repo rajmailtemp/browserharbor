@@ -1,0 +1,32 @@
+name: Measure
+on:
+  push:
+    branches: [measure-install]
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BROWSERHARBOR_ANDROID_DIR: ${{ github.workspace }}/.cache/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: mkdir -p results && npm run test:setup -- android 2>&1 | tee results/setup.txt
+      - run: timeout 300 node scripts/measure-install.ts 2>&1 | tee results/log.txt
+      - uses: ./.github/actions/publish
+        if: always()
+        with:
+          name: results-measure
