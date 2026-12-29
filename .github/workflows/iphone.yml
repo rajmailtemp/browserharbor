@@ -19,7 +19,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-26
+    # The Macs with an Apple chip are rarely free, and the tests run on this kind too.
+    runs-on: macos-26-intel
     timeout-minutes: 260
     env:
       BROWSERHARBOR_IOS_DIR: ${{ github.workspace }}/.cache/ios
