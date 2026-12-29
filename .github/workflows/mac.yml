@@ -37,11 +37,29 @@ jobs:
           key: browsers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
       - run: npm run test:setup
       - run: mkdir -p results && npm test 2>&1 | tee results/log.txt
-      - name: Record what the browser says about a download
+      - name: Try several ways to download with Chrome
         if: failure()
         run: |
-          (sleep 14; ls -laR "$TMPDIR"playwright-artifacts-* > results/download-files.txt 2>&1) &
-          DEBUG=pw:protocol node --test --test-force-exit --test-name-pattern="a link that starts a download" tests/server/local-chrome.test.ts 2>&1 | grep -ai download | cut -c1-600 > results/downloads.txt || true
+          cat > download-check.ts <<'EOF'
+          import { createServer } from 'node:http';
+          import { chromium } from 'playwright';
+          const server = createServer((_, answer) => answer.writeHead(200, { 'content-type': 'text/plain', 'content-disposition': 'attachment; filename="cargo.txt"' }).end('cargo'));
+          await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+          const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+          const ways = { plain: {}, window: { headless: false }, noBubble: { args: ['--disable-features=DownloadBubble,DownloadBubbleV2'] }, noSafeBrowsing: { args: ['--disable-features=SafeBrowsing', '--safebrowsing-disable-download-protection'] }, withKeychainArgs: { ignoreDefaultArgs: ['--use-mock-keychain', '--password-store=basic'] }, noSandbox: { args: ['--no-sandbox'] } };
+          for (const [name, options] of Object.entries(ways)) for (const profile of ['private', 'lasting']) {
+            try {
+              const context = profile === 'lasting' ? await chromium.launchPersistentContext('', { channel: 'chrome', ...options }) : await (await chromium.launch({ channel: 'chrome', ...options })).newContext();
+              const page = await context.newPage();
+              const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), page.goto(url).catch(() => undefined)]);
+              const result = await Promise.race([download.failure().then((failure) => failure ?? 'finished'), new Promise((done) => setTimeout(done, 8000, 'never finished'))]);
+              console.log(name, profile, result);
+              void context.close().catch(() => undefined);
+            } catch (error) { console.log(name, profile, String(error).slice(0, 200)); }
+          }
+          process.exit(0);
+          EOF
+          node download-check.ts > results/downloads.txt 2>&1 || true
       - name: Keep the pictures of failed tests
         if: failure()
         run: for f in test-results/*/{error-context.md,*.png}; do if [ -f "$f" ]; then cp "$f" "results/$(basename "$(dirname "$f")" | tail -c 30)-$(basename "$f")"; fi; done

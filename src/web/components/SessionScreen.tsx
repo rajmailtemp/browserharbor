@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Capabilities, Command, ConnectionSpeed, DeviceButton, PageDialog, SessionState, Tab } from '../../shared/protocol.ts';
 import { api } from '../api.ts';
+import { current } from '../memory.ts';
 import { t } from '../strings.ts';
 import { useLive } from '../useLive.ts';
 import { Flag } from './Flag.tsx';
@@ -21,6 +22,11 @@ export function SessionScreen({ sessionId, installing: first, onLeave }: { sessi
   // The app may be ready before this screen is connected, so the good news is shown from here.
   useEffect(() => { if (first) void attempt(first.work.then(() => notify({ code: 'appInstalled', detail: first.name }))).then(() => setInstalling('')); }, [first, attempt, notify]);
 
+  const active = state.tabs.find((tab) => tab.active);
+  // The page that is open here is the one to try on the next device.
+  const page = /^https?:/.test(active?.url ?? '') ? active!.url : '';
+  useEffect(() => { if (page) current.url = page; }, [page]);
+
   if (ended) {
     return (
       <main className="message">
@@ -32,7 +38,6 @@ export function SessionScreen({ sessionId, installing: first, onLeave }: { sessi
   }
 
   const capabilities = session?.capabilities;
-  const active = state.tabs.find((tab) => tab.active);
   const device = capabilities?.pointer === 'touch';
   const phone = capabilities?.pointer === 'touch' && capabilities.buttons.length > 0;
   const install = (file: File) => {
@@ -74,6 +79,7 @@ export function SessionScreen({ sessionId, installing: first, onLeave }: { sessi
       <div className="stage">
         <LiveView name={(device ? session?.presetLabel : session?.targetName) ?? ''} canvas={canvas} state={state} zoom={zoom} send={send} keyboard={capabilities?.keyboard ?? false} onEngaged={setEngaged} />
         {!hasPicture && <p className="cover" role={noVideo ? 'alert' : 'status'}>{noVideo ? t.session.noVideo : t.session.waiting}</p>}
+        {hasPicture && state.tabs.length === 1 && active?.url === 'about:blank' && !active.title && !active.loading && <p className="cover no-page">{t.session.noPage}</p>}
         {active?.crashed && (
           <div className="cover" role="alert"><h2>{t.session.crashedTitle}</h2><p>{t.session.crashedBody}</p><button className="primary" onClick={() => send({ type: 'history', action: 'reload' })}>{t.session.reload}</button></div>
         )}

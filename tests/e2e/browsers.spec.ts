@@ -137,3 +137,23 @@ test('without the token nothing is shown, and a stopped server is explained', as
   hub.child.send('stop');
   await expect(page.getByRole('heading', { name: 'BrowserHarbor is not answering' })).toBeVisible();
 });
+
+test('the start screen says what to do next, and keeps the page for the next device', async ({ page, hub, demoUrl }) => {
+  await page.goto(`${hub.url}/#token=${hub.token}`);
+  await expect(page.getByText('Type an address, then click a device to start.')).toBeVisible();
+  await page.getByRole('region', { name: 'Computers' }).getByRole('button', { name: /^Chromium/ }).click();
+  await pictureShown(page);
+  await expect(page.getByText('No page is open yet.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Page address' }).fill(demoUrl);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Demo harbour', exact: true })).toBeVisible();
+  await expect(page.getByText('No page is open yet.')).toBeHidden();
+
+  await page.getByRole('button', { name: 'All devices' }).click();
+  await expect(page.getByLabel('Page address')).toHaveValue(`${demoUrl}/`);
+  await expect(page.getByText('Click a device to open this page on it')).toBeVisible();
+  await page.getByRole('button', { name: 'a phone screen' }).click();
+  await page.getByRole('region', { name: 'Phone screens' }).getByRole('button', { name: /^iPhone 17 / }).first().click();
+  await pictureShown(page);
+  await expect(page.getByRole('button', { name: 'Demo harbour', exact: true })).toBeVisible();
+});

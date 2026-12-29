@@ -42,7 +42,8 @@
     "test:setup": "node scripts/get-test-browsers.ts",
     "typecheck": "tsc -p . && tsc -p src/web",
     "lint": "eslint src tests demo scripts vite.config.ts",
-    "test:server": "node --test --test-concurrency=4 \"tests/server/*.test.ts\"",
+    "test:server": "node --test --test-concurrency=4 \"tests/server/!(android-)*.test.ts\" && npm run test:phones",
+    "test:phones": "node --test --test-concurrency=1 \"tests/server/android-*.test.ts\"",
     "test:e2e": "npm run --silent build && playwright test",
     "test": "npm run typecheck && npm run lint && npm run test:server && npm run test:e2e",
     "measure": "node scripts/measure.ts"

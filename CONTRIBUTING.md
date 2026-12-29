@@ -10,7 +10,7 @@ npm test                        # types, lint, server tests, dashboard tests
 
 | Command | Purpose |
 |---|---|
-| `npm run test:server` | Hub, security, browser and clean-up tests |
+| `npm run test:server` | Hub, security, browser and clean-up tests, then the phone tests |
 | `npm run test:e2e` | Uses the real dashboard in all browsers |
 | `node --test --test-concurrency=1 tests/server/android-*.test.ts` | Phone tests. Run them one at a time: two virtual phones at once are too slow for reliable results |
 | `npm run demo` | Starts the small website that the tests use |

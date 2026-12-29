@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { InstallRequest, Preset, SessionsResponse, SessionSummary, Target, TargetsResponse } from '../../shared/protocol.ts';
 import { api, ApiError } from '../api.ts';
+import { addresses, current, rememberAddress } from '../memory.ts';
 import { t } from '../strings.ts';
 import { Device, shapeOf } from './Device.tsx';
 import { Flag } from './Flag.tsx';
@@ -113,8 +114,9 @@ interface QuayProps { data: TargetsResponse; full: boolean; onOpen: Props['onOpe
 /** The whole start screen is one sentence: open this page or app, on that device. */
 function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
   const [picked, setPicked] = useState(() => localStorage.getItem(KIND_KEY) as Kind | null);
-  const [url, setUrl] = useState('');
-  const [app, setApp] = useState<File | null>(null);
+  const [url, setUrl] = useState(current.url);
+  const [app, setApp] = useState(current.app);
+  useEffect(() => { Object.assign(current, { url, app }); }, [url, app]);
   const [sizeId, setSizeId] = useState('');
   const [custom, setCustom] = useState({ width: 1024, height: 768 });
   const [error, setError] = useState('');
@@ -134,12 +136,15 @@ function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
   const kinds: readonly Kind[] = !app ? KINDS : /\.apk$/i.test(app.name) ? ['android'] : ['iphone'];
   const kind = kinds.find((item) => item === picked) ?? kinds.find((item) => choices[item].length > 0) ?? kinds[0]!;
   const shown = choices[kind];
+  const first = shown.find((item) => !item.target.busy);
+  const next = app ? t.start.next.app : url.trim() && first ? t.start.next.page(first.name) : kind === 'android' || kind === 'iphone' ? t.start.next.emptyApps : t.start.next.empty;
 
   const start = async ({ target, preset, name }: Choice) => {
     setError('');
     onOpening({ name, engine: target.engine, preset, seconds: isPhone(target) ? PHONE_SECONDS : BROWSER_SECONDS });
     try {
       const { id } = await api.create({ targetId: target.id, ...(preset.id === 'custom' ? custom : { presetId: preset.id }), ...(!app && url.trim() ? { url } : {}) });
+      if (!app && url.trim()) rememberAddress(url.trim());
       onOpen(id, app ? { name: app.name, work: api.installApp(id, app) } : undefined);
     } catch (cause) {
       setError((cause as Error).message || t.offline.title);
@@ -155,12 +160,12 @@ function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
 
   return (
     <div className="open" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) setApp(file); }}>
-      <form className="sentence" onSubmit={(event) => { event.preventDefault(); const first = shown.find((item) => !item.target.busy); if (first && !full) void start(first); }}>
+      <form className="sentence" onSubmit={(event) => { event.preventDefault(); if (first && !full) void start(first); }}>
         <div className="line">
           <span className="word">{t.start.open}</span>
           {app
             ? <span className="chosen"><span>{app.name}</span><IconButton icon="close" label={t.start.removeApp} onClick={() => setApp(null)} /></span>
-            : <input value={url} onChange={(event) => setUrl(event.target.value)} type="text" inputMode="url" aria-label={t.start.url} placeholder={t.start.urlPlaceholder} autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />}
+            : <input value={url} onChange={(event) => setUrl(event.target.value)} onFocus={(event) => event.target.select()} list="addresses" type="text" inputMode="url" aria-label={t.start.url} placeholder={t.start.urlPlaceholder} autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />}
           <label className="button">{app ? t.start.otherApp : t.start.chooseApp}
             <input type="file" className="hidden" accept=".apk,.zip,.tar.gz,.tgz,.ipa" onChange={(event) => { const file = event.target.files?.[0]; if (file) setApp(file); event.target.value = ''; }} />
           </label>
@@ -169,6 +174,8 @@ function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
           <span className="word">{t.start.on}</span>
           <span className="kinds" role="group" aria-label={t.start.device}>{kinds.map((item) => <button key={item} type="button" className={choices[item].length > 0 ? 'kind' : 'kind empty'} aria-pressed={kind === item} onClick={() => choose(item)}>{t.start.kinds[item].word}</button>)}</span>
         </div>
+        <datalist id="addresses">{addresses().map((item) => <option key={item} value={item} />)}</datalist>
+        {shown.length > 0 && !full && <p className="next">{next}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {full && <p className="error">{t.berths.full}</p>}
         {data.waiting.map((device) => <p key={device.name} className="error">{t.start.waitingDevice[device.reason](device.name)}</p>)}
@@ -190,7 +197,7 @@ function Quay({ data, full, onOpen, onOpening, onAdd, refresh }: QuayProps) {
         )}
         <div className="about">
           {shown.length === 0 ? <><p>{t.start.kinds[kind].none}</p><button type="button" onClick={onAdd}>{t.start.more}</button></>
-            : kind !== 'computer' ? <p>{t.start.kinds[kind].about}</p>
+            : kind !== 'computer' ? <p>{t.start.kinds[kind].about}{(kind === 'phone' || kind === 'tablet') && ` ${shown.some((item) => item.target.engine === 'webkit') ? t.start.safari : t.start.noSafari}`}</p>
               : <>
                 <label className="inline">{t.start.screen}
                   <select value={size!.id} onChange={(event) => setSizeId(event.target.value)}>
