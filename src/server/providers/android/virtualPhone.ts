@@ -143,9 +143,12 @@ export class VirtualPhones {
       await this.#booted(serial, host, signal);
       return phone;
     } catch (error) {
-      const reason = (await readFile(log, 'utf8').catch(() => '')).split('\n').findLast((line) => /^(ERROR|FATAL)/.test(line));
+      const lines = (await readFile(log, 'utf8').catch(() => '')).split('\n').map((line) => line.trim()).filter(Boolean);
+      // Without a marked error, the last line often tells it, for example that a system library is missing.
+      const reason = (lines.findLast((line) => /^(ERROR|FATAL)/.test(line)) ?? lines.at(-1))?.replace(/^\w+\s*\|\s*/, '');
       await phone.stop();
-      throw reason && !(error instanceof StoppedEarly) ? new Error(reason.replace(/^\w+\s*\|\s*/, '').trim(), { cause: error }) : error;
+      if (!reason) throw error;
+      throw error instanceof StoppedEarly ? new StoppedEarly(`${error.message} ${reason}`) : new Error(reason, { cause: error });
     }
   }
 

@@ -5,13 +5,14 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { FrameKind, type Capabilities, type Command, type ConsoleEntry, type InstalledApp, type NoticeCode } from '../../../shared/protocol.ts';
+import { jpegSize } from '../jpeg.ts';
 import { normalizeLink } from '../links.ts';
 import { UserError, type ProviderSession, type SessionOutput } from '../provider.ts';
 import { unpackApp } from './appFile.ts';
 import { TouchRecorder, typedBy, wheelSwipe, type Step } from './gestures.ts';
 import { logArguments, parseCrashReport, parseLogLine, type LogLine } from './logs.ts';
 import { simctl } from './mac.ts';
-import { jpegSize, watchPictures } from './mjpeg.ts';
+import { watchPictures } from './mjpeg.ts';
 import type { Wda } from './wda.ts';
 
 const FIRST_PICTURE_MS = 30_000;

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import type { Browser, BrowserContext, Dialog, Download, Frame as PageFrame, Page } from 'playwright';
 import { FrameKind, type Capabilities, type Command, type ConsoleEntry, type NetworkEntry, type NoticeCode, type Preset } from '../../../shared/protocol.ts';
+import { jpegSize } from '../jpeg.ts';
 import type { ProviderSession, SessionOutput } from '../provider.ts';
 import { UserError } from '../provider.ts';
 import type { Family } from './browsers.ts';
@@ -9,7 +10,7 @@ import { InputQueue } from './inputQueue.ts';
 import { interceptMenus, scrollAt, type MenuRequest } from './pageScripts.ts';
 import { isAllowedLocation, normalizeUrl } from './urlPolicy.ts';
 
-interface TabState { id: string; page: Page; title: string; url: string; crashed: boolean; loading: boolean; readingTitle: boolean; visits: number; lastVisitFailed: boolean }
+interface TabState { id: string; page: Page; title: string; url: string; crashed: boolean; loading: boolean; readingTitle: boolean; visits: number; lastVisitFailed: boolean; opening: boolean }
 
 export interface LocalSessionOptions {
   browser: Browser;
@@ -24,6 +25,9 @@ export interface LocalSessionOptions {
 const TITLE_REFRESH_MS = 1000;
 /** How long to wait for an expected picture before restarting the stream, for each attempt. */
 const PICTURE_WAITS_MS = [400, 800, 1600, 3200];
+const SHAPE_TOLERANCE = 0.02;
+/** After this many a wrong picture is better than none. */
+const WRONG_PICTURES = 3;
 const TAP_DISTANCE = 10;
 const DOUBLE_CLICK_MS = 500;
 const CONSOLE_LEVELS: Record<string, ConsoleEntry['level']> = { error: 'error', assert: 'error', warning: 'warning', info: 'info', debug: 'debug' };
@@ -44,6 +48,7 @@ export class LocalSession implements ProviderSession {
   #cast: { page: Page; key: string } | null = null;
   #castWork: Promise<void> = Promise.resolve();
   #pictureTimer: NodeJS.Timeout | undefined;
+  #wrongPictures = 0;
   #nextEntryId = 1;
   #closing: Promise<void> | null = null;
   #titleTimer: NodeJS.Timeout | undefined;
@@ -132,13 +137,14 @@ export class LocalSession implements ProviderSession {
 
   #addTab(page: Page): void {
     if (this.#closing) return;
-    const tab: TabState = { id: randomUUID(), page, title: '', url: page.url(), crashed: false, loading: false, readingTitle: false, visits: 0, lastVisitFailed: false };
+    const tab: TabState = { id: randomUUID(), page, title: '', url: page.url(), crashed: false, loading: false, readingTitle: false, visits: 0, lastVisitFailed: false, opening: false };
     const popup = this.#tabs.length > 0;
     this.#tabs.push(tab);
 
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return;
       tab.url = frame.url();
+      if (tab.url !== 'about:blank') tab.opening = false;
       if (!isAllowedLocation(tab.url)) {
         this.#notice('urlBlocked', tab.url.slice(0, 200));
         tab.url = 'about:blank';
@@ -149,7 +155,8 @@ export class LocalSession implements ProviderSession {
       if (tab.id === this.#activeId) this.#expectPicture();
     });
     page.on('domcontentloaded', () => this.#refreshTab(tab));
-    page.on('load', () => { tab.loading = false; this.#refreshTab(tab); });
+    // A new tab's empty first page can finish loading after the visit to the wanted page has begun.
+    page.on('load', () => { if (!tab.opening) tab.loading = false; this.#refreshTab(tab); });
     page.on('crash', () => {
       tab.crashed = true;
       tab.loading = false;
@@ -246,9 +253,10 @@ export class LocalSession implements ProviderSession {
     const visit = ++tab.visits;
     const afterFailure = tab.lastVisitFailed;
     tab.lastVisitFailed = false;
-    tab.loading = true;
+    tab.loading = tab.opening = true;
     this.#sendTabs();
     run().then((response) => {
+      tab.opening = false;
       // Going back or forward with no history changes nothing and never fires "load".
       if (response === null && tab.loading) { tab.loading = false; this.#sendTabs(); }
     }, (error: Error) => {
@@ -258,7 +266,7 @@ export class LocalSession implements ProviderSession {
       // Firefox shows its error page a little after a visit has failed, which can cancel the next visit.
       const cancelledByErrorPage = interrupted && interrupted[1] !== interrupted[2] && afterFailure && visit === tab.visits;
       if (cancelledByErrorPage && !this.#closing) return this.#load(tab, run);
-      tab.loading = false;
+      if (visit === tab.visits) tab.loading = tab.opening = false;
       this.#sendTabs();
       const expected = interrupted ? interrupted[1] !== interrupted[2] : /download is starting|navigation.*(cancel|abort)|ERR_ABORTED|has been closed|NS_BINDING_ABORTED|frame was detached/i.test(reason);
       if (expected || this.#closing) return;
@@ -304,6 +312,10 @@ export class LocalSession implements ProviderSession {
         onFrame: ({ data }) => {
           // The size reported with a picture is in device pixels for simulated phones in WebKit, so use our own.
           if (this.#activeId !== tab.id) return;
+          // The first picture can still show the window before it got its size. The timer then asks for another.
+          const real = jpegSize(data);
+          if (real && Math.abs((real.width / real.height) * (size.height / size.width) - 1) > SHAPE_TOLERANCE && this.#wrongPictures++ < WRONG_PICTURES) return;
+          this.#wrongPictures = 0;
           clearTimeout(this.#pictureTimer);
           this.#o.output.frame({ data, ...size, kind: FrameKind.picture });
         },

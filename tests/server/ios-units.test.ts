@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import jpeg from 'jpeg-js';
 import { TouchRecorder, typedBy, wheelSwipe } from '../../src/server/providers/ios/gestures.ts';
 import { logArguments, parseCrashReport, parseLogLine } from '../../src/server/providers/ios/logs.ts';
-import { jpegSize, PictureSplitter } from '../../src/server/providers/ios/mjpeg.ts';
+import { PictureSplitter } from '../../src/server/providers/ios/mjpeg.ts';
+import { jpegSize } from '../../src/server/providers/jpeg.ts';
 import { rank } from '../../src/server/providers/ios/simulators.ts';
 
 const picture = (width: number, height: number) => jpeg.encode({ width, height, data: Buffer.alloc(width * height * 4, 90) }, 50).data;
