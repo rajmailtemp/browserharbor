@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import jpeg from 'jpeg-js';
 import { TouchRecorder, typedBy, wheelSwipe } from '../../src/server/providers/ios/gestures.ts';
-import { couldBeFrom, logArguments, parseCrashReport, parseLogLine } from '../../src/server/providers/ios/logs.ts';
+import { couldBeFrom, logArguments, parseCrashReport, parseLogLine, printedReason } from '../../src/server/providers/ios/logs.ts';
 import { PictureSplitter } from '../../src/server/providers/ios/mjpeg.ts';
 import { jpegSize } from '../../src/server/providers/jpeg.ts';
 import { rank } from '../../src/server/providers/ios/simulators.ts';
@@ -82,4 +82,9 @@ test('crash reports give the reason and the place', () => {
 test('the newest plain iPhone comes first', () => {
   const names = ['iPad Pro 11-inch (M5)', 'iPhone 16', 'iPhone 17 Pro Max', 'iPhone 17', 'iPhone Air'];
   assert.deepEqual(names.sort((a, b) => rank(b) - rank(a)), ['iPhone 17', 'iPhone 16', 'iPhone 17 Pro Max', 'iPhone Air', 'iPad Pro 11-inch (M5)']);
+});
+
+test('without a crash report, the reason is what the app printed last', () => {
+  assert.equal(printedReason(['started', 'main/Demo.swift:67: Fatal error: the crane fell over', 'goodbye']), 'main/Demo.swift:67: Fatal error: the crane fell over');
+  assert.equal(printedReason(['started']), '');
 });

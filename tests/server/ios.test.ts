@@ -100,7 +100,8 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     for (const key of 'Ferry 7') live.press(key);
     await line(live, /^typed Ferry 7$/);
     live.press('Backspace');
-    await line(live, /^typed Ferry $/);
+    // The iPhone's log leaves out spaces at the end of a line.
+    await live.sees('one letter less', () => /^typed Ferry ?$/.test(live.state.console.findLast((entry) => entry.text.startsWith('typed '))!.text), 60_000);
     live.send({ type: 'text', text: 'Zoé कखग' });
     await line(live, /^typed Ferry Zoé कखग$/);
     await keep(id, 'typing');

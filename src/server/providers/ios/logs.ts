@@ -21,6 +21,11 @@ export function parseLogLine(line: string): LogLine | null {
   return { level, text: entry.eventMessage, source: String(entry.category || entry.subsystem || ''), time: Number.isNaN(time) ? Date.now() : time };
 }
 
+/** The reason that an app printed just before it stopped, or an empty string. */
+export function printedReason(lines: string[]): string {
+  return lines.findLast((line) => /fatal error|terminating app due to|precondition failed|assertion failed/i.test(line)) ?? '';
+}
+
 export interface CrashReport { path: string; reason: string }
 
 /** Reports name the simulator in the app's path, but macOS sometimes shortens that path. */

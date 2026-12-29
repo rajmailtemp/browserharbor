@@ -10,7 +10,7 @@ import { normalizeLink } from '../links.ts';
 import { UserError, type ProviderSession, type SessionOutput } from '../provider.ts';
 import { unpackApp } from './appFile.ts';
 import { TouchRecorder, typedBy, wheelSwipe, type Step } from './gestures.ts';
-import { couldBeFrom, logArguments, parseCrashReport, parseLogLine, type LogLine } from './logs.ts';
+import { couldBeFrom, logArguments, parseCrashReport, parseLogLine, printedReason, type LogLine } from './logs.ts';
 import { simctl } from './mac.ts';
 import { watchPictures } from './mjpeg.ts';
 import type { Wda } from './wda.ts';
@@ -20,9 +20,12 @@ const INSTALL_MS = 180_000;
 const LOG_LINES_PER_SECOND = 100;
 const WHEEL_WAIT_MS = 80;
 const CRASH_CHECK_MS = 1000;
+/** How long to wait for the crash report by macOS. A busy Mac writes it late or never. */
+const CRASH_REPORT_MS = 8000;
+const LAST_LINES = 20;
 const CRASH_FOLDER = path.join(homedir(), 'Library', 'Logs', 'DiagnosticReports');
 
-interface App extends InstalledApp { executable: string; log?: ChildProcess; output?: ChildProcess }
+interface App extends InstalledApp { executable: string; log?: ChildProcess; output?: ChildProcess | undefined; crashShown?: boolean }
 
 export interface IosSessionOptions {
   udid: string;
@@ -222,9 +225,29 @@ export class IosSession implements ProviderSession {
   /** Starts an app. What it prints comes back through the same program. */
   #open(app: App): void {
     app.output?.kill();
-    app.output = this.#follow(['simctl', 'launch', '--console-pty', '--terminate-running-process', this.#o.udid, app.id], (line) => {
-      if (line.trim() && !line.startsWith(`${app.id}: `)) this.#log({ level: 'log', text: line, source: app.name, time: Date.now() });
+    app.crashShown = false;
+    const last: string[] = [];
+    const output = this.#follow(['simctl', 'launch', '--console-pty', '--terminate-running-process', this.#o.udid, app.id], (line) => {
+      if (!line.trim() || line.startsWith(`${app.id}: `)) return;
+      if (last.push(line) > LAST_LINES) last.shift();
+      this.#log({ level: 'log', text: line, source: app.name, time: Date.now() });
     });
+    app.output = output;
+    // This program ends together with the app. If nobody stopped the app, it has crashed.
+    output.on('close', () => {
+      if (app.output !== output || this.#closing) return;
+      app.output = undefined;
+      if (last.some((line) => line.includes('An error was encountered processing the command'))) return this.#notice('commandFailed', `${app.name} could not be opened.`);
+      setTimeout(() => {
+        if (!app.crashShown && !app.output && this.#apps.has(app.id) && !this.#closing) this.#showCrash(app, printedReason(last) || 'the app closed without giving a reason');
+      }, CRASH_REPORT_MS).unref();
+    });
+  }
+
+  #showCrash(app: App, reason: string): void {
+    app.crashShown = true;
+    this.#log({ level: 'error', text: `Crash: ${reason}`, source: app.name, time: Date.now() });
+    this.#notice('appCrashed', app.name);
   }
 
   #follow(args: string[], onLine: (line: string) => void): ChildProcess {
@@ -240,6 +263,8 @@ export class IosSession implements ProviderSession {
     const app = this.#apps.get(id);
     if (!app) return this.#notice('commandFailed', 'This app was not installed in this session.');
     if (action === 'open') return this.#open(app);
+    app.output?.kill();
+    app.output = undefined;
     await simctl(['terminate', udid, id]).catch(() => undefined);
     if (action === 'clear') {
       const data = (await simctl(['get_app_container', udid, id, 'data'])).trim();
@@ -269,8 +294,7 @@ export class IosSession implements ProviderSession {
       if (app && !report) continue;
       this.#seenCrashes.add(file);
       if (!app || !report || !couldBeFrom(report.path, this.#o.udid)) continue;
-      this.#log({ level: 'error', text: `Crash: ${report.reason}`, source: app.name, time: Date.now() });
-      this.#notice('appCrashed', app.name);
+      if (!app.crashShown) this.#showCrash(app, report.reason);
     }
   }
 
@@ -289,6 +313,8 @@ export class IosSession implements ProviderSession {
 }
 
 function stopWatching(app: App): void {
+  const { output } = app;
+  app.output = undefined;
   app.log?.kill();
-  app.output?.kill();
+  output?.kill();
 }
