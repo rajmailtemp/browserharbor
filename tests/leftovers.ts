@@ -6,13 +6,13 @@ const ENGINES = ['chrome', 'edge', 'firefox', 'webkit'];
 /** Processes started by the server, not counting the short-lived console helper on Windows. */
 export const started = async (pid: number) => descendants(await processes(), pid).filter((item) => !/conhost/i.test(item.name));
 
-export const gone = async (what: string, before: ProcessInfo[]) => {
+export const gone = async (what: string, before: ProcessInfo[], timeoutMs = 20_000) => {
   let left = before;
   await until(what, async () => {
     const alive = new Set((await processes()).map((item) => item.key));
     left = before.filter((item) => alive.has(item.key));
     return left.length === 0;
-  }, 20_000).catch((error: Error) => { throw new Error(`${error.message}; still there: ${left.map((item) => item.name).join(', ')}`); });
+  }, timeoutMs).catch((error: Error) => { throw new Error(`${error.message}; still there: ${left.map((item) => item.name).join(', ')}`); });
 };
 
 export const availableEngines = async (hub: Awaited<ReturnType<typeof startHubProcess>>) => {

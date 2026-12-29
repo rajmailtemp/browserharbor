@@ -85,6 +85,8 @@ test('page dialogs, lists, console, network and downloads are shown', async ({ p
 
   await clickRemote(page, await findInDemo(page, demoUrl, '#download'));
   await page.getByRole('tab', { name: 'Downloads' }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('download.png') });
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save cargo.txt' }).click();
   expect((await saved).suggestedFilename()).toBe('cargo.txt');

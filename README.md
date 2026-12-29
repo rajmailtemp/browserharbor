@@ -5,7 +5,7 @@ Test websites and mobile apps on real browsers and phones from one dashboard, fr
 Choose a browser or phone, enter an address or install your app, and control it live. Pages, passwords and screenshots stay on your computer, unless you [link another one](docs/IPHONE.md).
 
 > **Status:** websites and Android apps work, for one person. iPhone simulators are new and have not been tested on a Mac yet. Teams and automated tests come later: see the [plan](docs/2-PLAN.md) and the [feature map](docs/4-FEATURE-MAP.md).
-> Tested on Windows 11 with a virtual Android phone. Real Android phones, macOS and Linux should work but have not been tested yet.
+> Tested on Windows 11 with a virtual Android phone, and automatically on Windows and Linux at GitHub. macOS is being tested. Real Android phones should work but have not been tested yet.
 
 ## Start
 
