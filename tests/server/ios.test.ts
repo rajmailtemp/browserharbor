@@ -101,8 +101,10 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     live.send({ type: 'navigate', url: 'harbour://berth/7' });
     await until('the link, or a question about it', async () => live.state.console.some((entry) => entry.text === 'link harbour://berth/7'), 20_000).catch(async (error: Error) => { await keep(id, 'link'); throw error; });
     live.send({ type: 'location', latitude: 18.95, longitude: 72.84 });
+    const still = live.lastFrame!.data;
     tap('location');
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // iOS asks whether the app may see the location.
+    await until('the question about the location', () => !live.lastFrame!.data.equals(still));
     await keep(id, 'location');
     live.send({ type: 'navigate', url: 'file:///etc/hosts' });
     await live.sees('the refusal', () => live.notices.some((notice) => notice.code === 'linkBlocked'));
@@ -134,9 +136,12 @@ void describe('iPhone simulator', { skip: SKIP, concurrency: 1 }, () => {
     const { id } = await hub.create({ targetId: target.id, url: page.url });
     const live = await hub.watch(id);
     await until('Safari to load the page', () => visits > 0, START_MS);
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await live.sees('the picture', () => live.lastFrame);
     await keep(id, 'safari');
+    const before = live.lastFrame!.data;
     live.send({ type: 'wheel', x: 200, y: 500, dx: 0, dy: 300 });
+    await until('the page to scroll', () => !live.lastFrame!.data.equals(before));
+    await keep(id, 'safari-scrolled');
     await hub.call(`/api/sessions/${id}`, { method: 'DELETE' });
     page.server.close();
   });

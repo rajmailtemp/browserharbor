@@ -57,7 +57,6 @@ test('a tester installs and uses an app on the virtual phone', async ({ page }, 
     await expect(page.getByText('link harbour://berth/7')).toBeVisible();
     await page.getByRole('button', { name: 'Rotate' }).click();
     await expect.poll(() => liveView(page).evaluate((canvas: HTMLCanvasElement) => canvas.width > canvas.height), { timeout: 20_000 }).toBe(true);
-    await page.waitForTimeout(1500);
 
     await page.getByRole('tab', { name: 'Phone' }).click();
     await page.getByLabel('Connection').selectOption('3g');
