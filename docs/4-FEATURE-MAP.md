@@ -3,7 +3,7 @@
 The product list comes from BrowserStack's public documentation page, read on 2026-12-29. Rows marked * are judged from the product name, because their page could not be read.
 
 **Match** = the same job can be done. **Partial** = works with clear limits. **Beat** = we can do something they are not built for.
-These are design targets. Only phase 1, live website testing on Windows, has been built and tested so far. "Phase" refers to [2-PLAN.md](2-PLAN.md).
+These are design targets. Built and tested so far: live website testing (phase 1) and Android with a virtual phone (phase 2), both on Windows. iPhone simulators and linked computers, a part of phase 5, are built but not yet tested on a Mac. "Phase" refers to [2-PLAN.md](2-PLAN.md).
 
 ## Websites
 
@@ -26,7 +26,7 @@ These are design targets. Only phase 1, live website testing on Windows, has bee
 | BrowserStack product | Our version | Built with | Target | Phase |
 |---|---|---|---|---|
 | App Live, Android | Install an APK and control the phone in the dashboard | scrcpy, adb, Google's emulator | Match on phones you own and emulators | 2 |
-| App Live, iOS | Control iOS simulators and iPhones | tapflow, WebDriverAgent, go-ios | Partial: needs a Mac | 5 |
+| App Live, iOS | Control iOS simulators and iPhones | WebDriverAgent; go-ios for real iPhones | Partial: needs a Mac | 5 |
 | App Automate | Appium, Espresso, XCUITest and Maestro tests | Appium, Maestro | Match on connected devices | 4, 5 |
 | App Percy | Visual comparison of app screens | Same engine as web | Match | 6 |
 | App Accessibility | Labels, contrast and touch-size checks | Google's Accessibility Test Framework | Partial: iOS needs separate work | 6 |

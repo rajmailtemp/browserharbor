@@ -2,7 +2,7 @@
   "name": "browserharbor",
   "version": "0.1.0",
   "private": true,
-  "description": "Free, self-hosted testing of websites in real browsers, controlled from a dashboard.",
+  "description": "Free, self-hosted testing of websites and mobile apps on real browsers and phones, controlled from a dashboard.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

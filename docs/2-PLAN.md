@@ -60,6 +60,9 @@ Choose a browser, version and screen size, open a URL, and control it from the d
 **Done when:** all four browser engines work from the dashboard, closing a session leaves no browser process behind, and idle sessions close by themselves.
 
 ### Phase 2: Live Android app testing
+
+**Status: built, and tested on Windows with a virtual phone.** The check on one real phone is still open.
+
 Upload an APK, install it, and control a USB phone or an emulator from the same dashboard. Includes touch, typing, rotation, logs, screenshots, deep links, and location and network settings where supported. Websites can also be tested in the phone's own browser.
 
 **Done when:** a sample app is installed, controlled and removed on one real phone and one emulator, and no test data is left on the phone.
@@ -75,6 +78,9 @@ Run existing Playwright, Selenium, Appium and Maestro tests. Record video, logs 
 **Done when:** one existing test of each type runs after changing only its connection settings, extra sessions wait in the queue, and any past session can be replayed.
 
 ### Phase 5: Workers, real Safari and iOS
+
+**Status: started early, because iPhones matter most to the first users.** Linked computers work between two servers on one PC. iPhone simulators and the GitHub workflow are built but not yet tested on a Mac. Here the hub connects to the worker through a tunnel, instead of the other way round.
+
 Connect more computers to one hub. Workers connect outwards with a token that can be cancelled. Mac workers add Safari, iOS simulators and iPhones. Users without a Mac get a ready-made GitHub Actions workflow for their own repository.
 
 **Done when:** sessions run on a second computer, a cancelled token stops working, and the same website test shows WebKit, real Safari and iOS simulator results side by side.
