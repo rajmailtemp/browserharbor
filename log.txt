@@ -1,0 +1,189 @@
+
+> browserharbor@0.1.0 test
+> npm run typecheck && npm run lint && npm run test:server && npm run test:e2e
+
+
+> browserharbor@0.1.0 typecheck
+> tsc -p . && tsc -p src/web
+
+
+> browserharbor@0.1.0 lint
+> eslint src tests demo scripts vite.config.ts
+
+
+> browserharbor@0.1.0 test:server
+> node --test --test-concurrency=4 "tests/server/!(android-)*.test.ts" && npm run test:phones
+
+✔ closing sessions normally leaves no browser behind (14080.083093ms)
+✔ the idle timeout leaves no browser behind (15114.251204ms)
+✔ stopping the server leaves no browser behind (7286.107059ms)
+✔ killing the server without warning leaves no browser behind (5527.654681ms)
+✔ a browser crash ends only its own session and frees the place (19086.07095ms)
+✔ a crashed page is reported and can be reloaded (3175.651245ms)
+✔ the access token and typed text never reach the log (3036.26157ms)
+✔ contract: the target is listed with its abilities and sizes (21.898707ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (159.937927ms)
+✔ contract: ending twice at the same moment is safe (97.780294ms)
+✔ requests need the right token (27.023834ms)
+✔ requests from other websites and host names are refused (7.699658ms)
+✔ live connections need the right token and origin (41.144545ms)
+✔ the server cannot be reached from other computers (3.169016ms)
+✔ wrong messages close the connection and never reach the provider (141.389577ms)
+✔ the session limit also holds for requests that arrive together (67.114416ms)
+✔ a slow viewer skips pictures and then gets the newest one (2467.49995ms)
+✔ a viewer that falls behind in a video waits for a key frame (104.308373ms)
+✔ a message that arrives after its session ended does no harm (70.152211ms)
+✔ an app can be installed where the provider supports it (127.463664ms)
+✔ a downloaded file keeps a hostile name as text only (108.215406ms)
+✔ records belong to a workspace (5.191465ms)
+✔ unused sessions close, and use keeps them open (4068.728733ms)
+✔ stopping the server closes sessions, including one that is still starting (289.369972ms)
+✔ pictures are cut out of the stream wherever the network splits it (125.822222ms)
+✔ the size of a picture is read from its data (111.140875ms)
+✔ taps, long presses and drags keep their time and path (0.735464ms)
+✔ the wheel becomes a swipe that stays on the screen (0.377652ms)
+✔ keys that an iPhone does not have type nothing (0.139097ms)
+✔ the log shows the app’s own messages and leaves out Apple’s (0.506755ms)
+✔ crash reports give the reason and the place (0.538672ms)
+✔ the newest plain iPhone comes first (0.402278ms)
+✔ without a crash report, the reason is what the app printed last (0.570108ms)
+﹣ iPhone simulator (0.346395ms) # iPhone simulators need a Mac
+✔ contract: the target is listed with its abilities and sizes (969.455721ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (2052.184062ms)
+✔ contract: ending twice at the same moment is safe (594.424763ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (1405.095214ms)
+✔ drop-down lists open in the dashboard and can be chosen (412.738662ms)
+✔ popups are opened as tabs (470.612598ms)
+✔ page dialogs wait for an answer (652.83792ms)
+✔ failed requests and downloads are reported (1758.229555ms)
+✔ a link that starts a download works (538.064379ms)
+✔ scrolling, history, resizing and new tabs work (1747.181671ms)
+✔ files on this computer cannot be opened (469.142905ms)
+✔ a page that cannot be opened is explained, and the session still works (462.63629ms)
+✔ every new session shows its picture (4215.337662ms)
+✔ a simulated phone can be tapped, swiped and rotated (1590.604345ms)
+✔ contract: the target is listed with its abilities and sizes (440.113582ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (498.679389ms)
+✔ contract: ending twice at the same moment is safe (269.92816ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (1424.5339ms)
+✔ drop-down lists open in the dashboard and can be chosen (776.207027ms)
+✔ popups are opened as tabs (1299.516582ms)
+✔ page dialogs wait for an answer (1435.617672ms)
+✔ failed requests and downloads are reported (1215.961335ms)
+✔ a link that starts a download works (787.865026ms)
+✔ scrolling, history, resizing and new tabs work (2171.648123ms)
+✔ files on this computer cannot be opened (797.337788ms)
+✔ a page that cannot be opened is explained, and the session still works (637.990282ms)
+✔ every new session shows its picture (3439.916261ms)
+✔ contract: the target is listed with its abilities and sizes (565.494548ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (963.16066ms)
+✔ contract: ending twice at the same moment is safe (644.06918ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (1728.453697ms)
+✔ drop-down lists open in the dashboard and can be chosen (1157.162747ms)
+✔ popups are opened as tabs (1230.486598ms)
+✔ page dialogs wait for an answer (821.167132ms)
+✔ failed requests and downloads are reported (1079.936874ms)
+✔ a link that starts a download works (943.269278ms)
+✔ scrolling, history, resizing and new tabs work (2177.500508ms)
+✔ files on this computer cannot be opened (1240.75628ms)
+✔ a page that cannot be opened is explained, and the session still works (891.722452ms)
+✔ every new session shows its picture (4285.852415ms)
+✔ contract: the target is listed with its abilities and sizes (538.796284ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (2531.123242ms)
+✔ contract: ending twice at the same moment is safe (1922.320186ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (5130.483972ms)
+✔ drop-down lists open in the dashboard and can be chosen (3170.903611ms)
+✔ popups are opened as tabs (3216.865068ms)
+✔ page dialogs wait for an answer (2228.766754ms)
+✔ failed requests and downloads are reported (1283.494428ms)
+✔ a link that starts a download works (1248.270812ms)
+✔ scrolling, history, resizing and new tabs work (2652.970206ms)
+✔ files on this computer cannot be opened (1259.657587ms)
+✔ a page that cannot be opened is explained, and the session still works (1375.965467ms)
+✔ every new session shows its picture (6431.765503ms)
+✔ contract: the target is listed with its abilities and sizes (594.553355ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (927.510738ms)
+✔ contract: ending twice at the same moment is safe (643.79532ms)
+✔ typing, shortcuts, other alphabets, pasting and Enter reach the page (1530.835968ms)
+✔ drop-down lists open in the dashboard and can be chosen (1068.625003ms)
+✔ popups are opened as tabs (1308.067248ms)
+✔ page dialogs wait for an answer (1011.775808ms)
+✔ failed requests and downloads are reported (1157.038263ms)
+✔ a link that starts a download works (827.33637ms)
+✔ scrolling, history, resizing and new tabs work (2430.438542ms)
+✔ files on this computer cannot be opened (668.530492ms)
+✔ a page that cannot be opened is explained, and the session still works (883.194329ms)
+✔ every new session shows its picture (2854.282193ms)
+✔ a simulated phone can be tapped, swiped and rotated (870.046004ms)
+✔ contract: the target is listed with its abilities and sizes (80.482892ms)
+✔ contract: a session shows a full-size picture, takes a screenshot, and ends (165.89411ms)
+✔ contract: ending twice at the same moment is safe (83.735928ms)
+✔ a linked phone says where it is (3.906523ms)
+✔ touches, turning and apps reach the other computer (288.231454ms)
+✔ video goes through a link too, and a new viewer gets a key frame (68.211821ms)
+✔ when the other computer stops, its sessions end and its phones disappear (5061.476427ms)
+✔ a link code works only for the hub it was made for, and only if nothing was changed (18.710232ms)
+✔ a link that cannot be reached is refused, and links are remembered (9.693474ms)
+✔ a slow browser that loses its first pictures still shows the page (8360.714628ms)
+✔ addresses are completed the way people type them (1.210391ms)
+✔ addresses that could read this computer are refused (0.463039ms)
+✔ input runs in order, newest move wins, and a stuck step does not block for ever (64.900784ms)
+✔ history replaces entries with the same number and stays limited (4.138013ms)
+✔ wrong settings stop the start with a clear message (4.505093ms)
+ℹ tests 115
+ℹ suites 1
+ℹ pass 115
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58458.638163
+
+> browserharbor@0.1.0 test:phones
+> node --test --test-concurrency=1 "tests/server/android-*.test.ts"
+
+﹣ connected phone (0.25543ms) # the virtual phone is not prepared on this computer
+﹣ no virtual phone keeps running after the server is killed (0.408137ms) # the virtual phone is not prepared on this computer
+﹣ no virtual phone keeps running after the server is stopped (0.063795ms) # the virtual phone is not prepared on this computer
+﹣ models of the virtual phone (0.257543ms) # the virtual phone is not prepared on this computer
+✔ a message that arrives in pieces does not freeze the program (51.979195ms)
+✔ connected devices are understood, also ones that are not allowed yet (0.722896ms)
+✔ text cannot leave its quotes in a command on the phone (0.098306ms)
+✔ only web addresses and app links may be opened (0.448337ms)
+✔ log lines are understood in both forms of the app number (0.261349ms)
+✔ letters are typed, and become shortcuts together with Ctrl (0.239086ms)
+✔ the video says which decoder it needs (0.102022ms)
+✔ the slow connection is slow, and does not open private services of this computer (1836.743204ms)
+﹣ virtual phone (0.264754ms) # the virtual phone is not prepared on this computer
+✔ a wrong code, a wrong address and anything that is not an address are explained (89.902567ms)
+✔ a phone that cannot announce itself is connected in a second step (6016.253789ms)
+ℹ tests 12
+ℹ suites 3
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 9066.925678
+
+> browserharbor@0.1.0 test:e2e
+> npm run --silent build && playwright test
+
+
+Running 12 tests using 1 worker
+
+  -   1 tests/e2e/android.spec.ts:13:1 › a tester installs and uses an app on the virtual phone
+  ✓   2 tests/e2e/browsers.spec.ts:7:3 › a tester can use Chrome 1 from the dashboard (3.6s)
+  ✓   3 tests/e2e/browsers.spec.ts:7:3 › a tester can use Edge from the dashboard (3.6s)
+  ✓   4 tests/e2e/browsers.spec.ts:7:3 › a tester can use Firefox from the dashboard (5.2s)
+  ✓   5 tests/e2e/browsers.spec.ts:7:3 › a tester can use WebKit (Safari-like) from the dashboard (3.5s)
+  ✓   6 tests/e2e/browsers.spec.ts:7:3 › a tester can use Chrome 120 from the dashboard (3.4s)
+  ✓   7 tests/e2e/browsers.spec.ts:63:1 › page dialogs, lists, console, network and downloads are shown (3.2s)
+  ✓   8 tests/e2e/browsers.spec.ts:107:1 › the session can be used with the keyboard alone (2.2s)
+  ✓   9 tests/e2e/browsers.spec.ts:126:1 › without the token nothing is shown, and a stopped server is explained (3.1s)
+  ✓  10 tests/e2e/browsers.spec.ts:141:1 › the start screen says what to do next, and keeps the page for the next device (1.8s)
+  ✓  11 tests/e2e/links.spec.ts:10:1 › a tester links another computer and uses its phone (965ms)
+  ✓  12 tests/e2e/phone.spec.ts:6:1 › a phone session shows phone controls only, with no code written for it (688ms)
+
+  1 skipped
+  11 passed (33.1s)
